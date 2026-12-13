@@ -46,8 +46,7 @@ export function DoctorFilters({
   hasActiveFilters,
   className,
 }: DoctorFiltersProps) {
-  const [expanded, setExpanded] = React.useState(false)
-  const [showMore, setShowMore] = React.useState(false)
+  const [expanded, setExpanded] = React.useState(true)
 
   const updateFilter = (key: keyof SearchFilters, value: SearchFilters[keyof SearchFilters]) => {
     onFiltersChange({ ...filters, [key]: value })
@@ -165,8 +164,8 @@ export function DoctorFilters({
     <div className={cn('bg-white border-b border-secondary-200', className)}>
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-4 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
+          <div className="sticky top-0 z-10 -mx-4 flex items-center justify-between border-b border-secondary-200 bg-white px-4 py-3 sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
               <Button
                 variant={hasActiveFilters ? 'default' : 'outline'}
                 size="sm"
@@ -192,11 +191,8 @@ export function DoctorFilters({
           </div>
 
           {expanded && (
-            <div className={cn(
-              'space-y-4 pt-2 transition-all duration-200',
-              showMore ? 'max-h-[800px]' : 'max-h-64 overflow-hidden'
-            )}>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="space-y-4 pt-2 transition-all duration-200">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
                   <Label htmlFor="specialty">Specialty</Label>
                   <Select
@@ -263,7 +259,7 @@ export function DoctorFilters({
 
               <Separator />
 
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="sm:col-span-2 lg:col-span-2">
                   <Label htmlFor="max_fee">Consultation Fee (Max)</Label>
                   <Input
@@ -306,7 +302,7 @@ export function DoctorFilters({
 
               <Separator />
 
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="space-y-2">
                   <Label>Availability</Label>
                   <div className="space-y-2">
@@ -359,17 +355,6 @@ export function DoctorFilters({
                   </Select>
                 </div>
               </div>
-
-              {Object.keys(filters).length > 8 && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setShowMore(!showMore)}
-                  className="w-full justify-center"
-                >
-                  {showMore ? 'Show Less' : 'Show More Filters'}
-                </Button>
-              )}
             </div>
           )}
 

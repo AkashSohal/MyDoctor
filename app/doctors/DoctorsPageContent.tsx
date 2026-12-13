@@ -214,16 +214,52 @@ export function DoctorsPageContent() {
 
       {/* Filters Panel */}
       {filtersOpen && (
-        <div className="fixed inset-0 z-50 lg:static lg:z-auto bg-white lg:border-0 lg:shadow-none">
-          <div className="lg:static lg:relative">
-            <DoctorFilters
-              filters={currentFilters}
-              onFiltersChange={handleFilterChange}
-              onClearFilters={handleClearFilters}
-              specialties={SPECIALTIES.map(s => ({ id: s.id, name: s.name }))}
-              hospitals={hospitals}
-              hasActiveFilters={hasActiveFilters}
-            />
+        <div className="fixed inset-0 z-[60] lg:static lg:z-auto">
+          {/* Mobile backdrop */}
+          <div
+            className="absolute inset-0 bg-secondary-900/40 backdrop-blur-sm lg:hidden"
+            onClick={() => setFiltersOpen(false)}
+            aria-hidden="true"
+          />
+
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Doctor filters"
+            className="absolute inset-x-0 bottom-0 top-16 flex flex-col overflow-hidden bg-white shadow-2xl animate-slide-up lg:static lg:inset-auto lg:overflow-visible lg:shadow-none lg:animate-none"
+          >
+            {/* Mobile sheet header */}
+            <div className="flex items-center justify-between gap-3 border-b border-secondary-200 px-4 py-3 lg:hidden">
+              <h2 className="text-base font-semibold text-secondary-900">Filter doctors</h2>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setFiltersOpen(false)}
+                aria-label="Close filters"
+                className="shrink-0 rounded-xl"
+              >
+                <X className="h-5 w-5" />
+              </Button>
+            </div>
+
+            {/* Scrollable filter body */}
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain lg:flex-none lg:overflow-visible">
+              <DoctorFilters
+                filters={currentFilters}
+                onFiltersChange={handleFilterChange}
+                onClearFilters={handleClearFilters}
+                specialties={SPECIALTIES.map(s => ({ id: s.id, name: s.name }))}
+                hospitals={hospitals}
+                hasActiveFilters={hasActiveFilters}
+              />
+            </div>
+
+            {/* Mobile action bar — stays above fixed navigation / safe areas */}
+            <div className="border-t border-secondary-200 bg-white px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 lg:hidden">
+              <Button className="w-full" onClick={() => setFiltersOpen(false)}>
+                Show Results
+              </Button>
+            </div>
           </div>
         </div>
       )}
