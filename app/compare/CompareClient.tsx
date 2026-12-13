@@ -20,7 +20,6 @@ import {
 import { useDoctorCompare, MAX_COMPARE_DOCTORS } from '@/lib/hooks/useDoctorCompare'
 import type { Doctor } from '@/lib/types'
 import {
-  ArrowLeft,
   Building2,
   Calendar,
   CheckCircle,
@@ -305,12 +304,6 @@ export function CompareClient() {
 
   const headerActions = (
     <div className="flex flex-wrap items-center gap-2">
-      <Button asChild variant="outline" className="gap-1.5">
-        <Link href="/doctors">
-          <ArrowLeft className="h-4 w-4" />
-          Find doctors
-        </Link>
-      </Button>
       <Button
         variant="ghost"
         onClick={clear}

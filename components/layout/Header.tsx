@@ -14,6 +14,7 @@ import {
   DropdownMenuSeparator
 } from '@/components/ui/dropdown'
 import { Avatar } from '@/components/ui/avatar'
+import { BackButton } from '@/components/common/BackButton'
 import { Menu, X, User, LogOut, Stethoscope, Building2, Heart, HelpCircle, LayoutDashboard, Shield, Home, Calendar, Siren } from 'lucide-react'
 import { useAuth } from '@/lib/hooks/useAuth'
 
@@ -91,6 +92,10 @@ export function Header() {
           : 'text-secondary-600 hover:bg-secondary-100 hover:text-secondary-900'
     )
 
+  const isAuthRoute = pathname === '/auth' || pathname.startsWith('/auth/')
+  const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/')
+  const showBackButton = pathname !== '/' && !isAuthRoute && !isAdminRoute
+
   const mobileLinkClasses = (item: (typeof navigation)[number]) =>
     cn(
       'flex items-center gap-3 rounded-xl px-4 py-3 text-base font-medium transition-all duration-200',
@@ -113,16 +118,19 @@ export function Header() {
       <nav className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8" aria-label="Main navigation">
         {/* Top bar: logo · actions (desktop) · hamburger (mobile) */}
         <div className="flex h-16 items-center justify-between gap-3">
-          <Link href="/" className="flex shrink-0 items-center space-x-2.5 group" aria-label="MyDoctor Home">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary-500 to-teal-500 shadow-md group-hover:shadow-glow transition-all duration-300 group-hover:scale-105">
-              <svg className="h-5 w-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-              </svg>
-            </div>
-            <span className="text-xl font-bold bg-gradient-to-r from-primary-600 to-teal-600 bg-clip-text text-transparent">
-              MyDoctor
-            </span>
-          </Link>
+          <div className="flex min-w-0 items-center gap-1 sm:gap-2">
+            {showBackButton && <BackButton />}
+            <Link href="/" className="flex shrink-0 items-center space-x-2.5 group" aria-label="MyDoctor Home">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary-500 to-teal-500 shadow-md group-hover:shadow-glow transition-all duration-300 group-hover:scale-105">
+                <svg className="h-5 w-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                </svg>
+              </div>
+              <span className="text-xl font-bold bg-gradient-to-r from-primary-600 to-teal-600 bg-clip-text text-transparent">
+                MyDoctor
+              </span>
+            </Link>
+          </div>
 
           <div className="hidden lg:flex lg:shrink-0 lg:items-center lg:gap-3">
             {loading ? (

@@ -13,7 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Avatar } from '@/components/ui/avatar'
 import { RatingStars } from '@/components/common/RatingStars'
 import { ScrollReveal } from '@/components/common/ScrollReveal'
-import { cn, formatCurrency } from '@/lib/utils'
+import { formatCurrency } from '@/lib/utils'
 import { formatDoctorName, formatExperienceYears } from '@/lib/utils/doctor'
 
 export interface HospitalDoctor {
@@ -418,16 +418,6 @@ export function HospitalDetailsClient({ hospital }: HospitalDetailsClientProps) 
               </Card>
             </ScrollReveal>
           </div>
-        </div>
-
-        <div className="mt-8 text-center">
-          <Link
-            href="/hospitals"
-            className={cn('inline-flex items-center gap-2 text-primary-600 font-medium hover:text-primary-700 hover:underline')}
-          >
-            <ArrowRight className="h-4 w-4 rotate-180" />
-            Back to all hospitals
-          </Link>
         </div>
       </div>
     </div>

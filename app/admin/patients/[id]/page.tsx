@@ -1,5 +1,4 @@
 import * as React from 'react'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { requireAdmin } from '@/lib/admin/auth'
 import {
@@ -13,7 +12,7 @@ import { PatientActions } from './PatientActions'
 import { PageHeader } from '@/components/admin/PageHeader'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { ArrowLeft, Mail, Phone, ShieldCheck } from 'lucide-react'
+import { Mail, Phone, ShieldCheck } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
@@ -46,13 +45,6 @@ export default async function AdminPatientDetailPage({ params }: { params: { id:
 
   return (
     <div>
-      <Link
-        href="/admin/patients"
-        className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-secondary-500 hover:text-primary-600"
-      >
-        <ArrowLeft className="h-4 w-4" /> Back to patients
-      </Link>
-
       <PageHeader
         title={patientRow.full_name || 'Unnamed patient'}
         description={`Registered ${formatDate(patientRow.created_at)}`}

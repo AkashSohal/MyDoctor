@@ -16,7 +16,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Avatar } from '@/components/ui/avatar'
 import { 
   Calendar, Clock, User, Phone, Mail, Stethoscope, Building2, 
-  ArrowLeft, CheckCircle, AlertCircle, Loader2
+  CheckCircle, AlertCircle, Loader2
 } from 'lucide-react'
 import { Doctor, Hospital, Availability } from '@/lib/types'
 
@@ -223,10 +223,6 @@ export function NewAppointmentContent() {
       <div className="bg-white border-b border-secondary-200 sticky top-16 lg:top-28 z-40">
         <div className="container">
           <div className="flex items-center justify-between py-4">
-            <Button variant="ghost" size="sm" onClick={() => router.back()} className="shrink-0">
-              <ArrowLeft className="h-4 w-4 mr-1" />
-              Back
-            </Button>
             <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto scrollbar-hide px-4">
               {steps.map((s, i) => (
                 <React.Fragment key={s.num}>

@@ -19,7 +19,6 @@ import {
   LogOut,
   AlertCircle,
   Loader2,
-  Home,
   Stethoscope,
 } from 'lucide-react'
 
@@ -189,9 +188,6 @@ export default function AccountPage() {
             <Link href="/auth/login">
               <Button className="w-full">Sign In</Button>
             </Link>
-            <Link href="/" className="text-sm font-medium text-primary-600 hover:text-primary-700">
-              Back to homepage
-            </Link>
           </CardContent>
         </Card>
       </main>
@@ -221,16 +217,6 @@ export default function AccountPage() {
 
   return (
     <main className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6">
-      <div className="mb-6 flex items-center justify-between gap-4">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 text-sm font-medium text-secondary-600 hover:text-secondary-900"
-        >
-          <Home className="h-4 w-4" aria-hidden="true" />
-          Back to homepage
-        </Link>
-      </div>
-
       <Card>
         <CardHeader>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

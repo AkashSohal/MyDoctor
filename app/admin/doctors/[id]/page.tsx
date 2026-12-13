@@ -1,5 +1,4 @@
 import * as React from 'react'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { requireAdmin } from '@/lib/admin/auth'
 import {
@@ -12,7 +11,7 @@ import { DoctorDetailClient } from './DoctorDetailClient'
 import { PageHeader } from '@/components/admin/PageHeader'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { ArrowLeft, Star } from 'lucide-react'
+import { Star } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
@@ -52,13 +51,6 @@ export default async function AdminDoctorDetailPage({
 
   return (
     <div>
-      <Link
-        href="/admin/doctors"
-        className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-secondary-500 hover:text-primary-600"
-      >
-        <ArrowLeft className="h-4 w-4" /> Back to doctors
-      </Link>
-
       <PageHeader
         title={doctor.full_name}
         description={`Medical registration: ${doctor.medical_registration_number} · Registered ${formatDate(doctor.created_at)}`}

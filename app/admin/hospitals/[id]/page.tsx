@@ -1,5 +1,4 @@
 import * as React from 'react'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { requireAdmin } from '@/lib/admin/auth'
 import { formatDate } from '@/lib/admin/format'
@@ -7,7 +6,7 @@ import { HospitalDetailClient } from './HospitalDetailClient'
 import { PageHeader } from '@/components/admin/PageHeader'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
-import { ArrowLeft, Globe, Mail, MapPin, Phone } from 'lucide-react'
+import { Globe, Mail, MapPin, Phone } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
@@ -43,13 +42,6 @@ export default async function AdminHospitalDetailPage({ params }: { params: { id
 
   return (
     <div>
-      <Link
-        href="/admin/hospitals"
-        className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-secondary-500 hover:text-primary-600"
-      >
-        <ArrowLeft className="h-4 w-4" /> Back to hospitals
-      </Link>
-
       <PageHeader
         title={(hospital as any).name}
         description={`Added ${formatDate((hospital as any).created_at)}`}

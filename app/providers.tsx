@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { Toaster } from 'sonner'
 import { AuthProvider } from '@/lib/hooks/useAuth'
 import { DoctorCompareProvider } from '@/lib/hooks/useDoctorCompare'
+import { NavigationHistoryProvider } from '@/lib/hooks/useNavigationHistory'
 import { CompareBar } from '@/components/doctors/CompareBar'
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -15,13 +16,15 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthProvider>
-      <DoctorCompareProvider>
-        {children}
-        <CompareBar />
-        {!isAdminSurface && (
-          <Toaster position="top-center" richColors closeButton />
-        )}
-      </DoctorCompareProvider>
+      <NavigationHistoryProvider>
+        <DoctorCompareProvider>
+          {children}
+          <CompareBar />
+          {!isAdminSurface && (
+            <Toaster position="top-center" richColors closeButton />
+          )}
+        </DoctorCompareProvider>
+      </NavigationHistoryProvider>
     </AuthProvider>
   )
 }

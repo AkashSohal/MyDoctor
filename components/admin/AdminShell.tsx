@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { Toaster, toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { BackButton } from '@/components/common/BackButton'
 import { createClient } from '@/utils/supabase/client'
 import {
   Activity,
@@ -269,6 +270,7 @@ export function AdminShell({
       {/* Main column */}
       <div className={cn('transition-all duration-300', collapsed ? 'lg:pl-20' : 'lg:pl-64')}>
         <header className="sticky top-16 lg:top-28 z-20 flex h-16 items-center gap-3 border-b border-secondary-200 bg-white/90 px-4 backdrop-blur sm:px-6">
+          <BackButton />
           <Button
             variant="ghost"
             size="icon"
