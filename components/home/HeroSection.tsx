@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { SearchPanel, SearchPanelSpecialty } from './SearchPanel'
 import { DoctorVisual, FeaturedDoctor } from './DoctorVisual'
-import { Stethoscope, Compass, ShieldCheck } from 'lucide-react'
+import { Stethoscope, Compass, ShieldCheck, GraduationCap } from 'lucide-react'
 
 interface HeroSectionProps {
   specialties: SearchPanelSpecialty[]
@@ -30,6 +30,22 @@ export function HeroSection({ specialties, featuredDoctor }: HeroSectionProps) {
       <div className="absolute inset-0 bg-grid opacity-60" aria-hidden="true" />
 
       <div className="container relative z-10 py-12 sm:py-16 lg:py-20">
+        <div className="mb-10 flex justify-center">
+          <div className="inline-flex flex-col items-center gap-2 rounded-2xl border border-primary-200/70 bg-white/80 px-5 py-4 text-center shadow-soft backdrop-blur sm:flex-row sm:gap-4 sm:px-6 sm:text-left">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary-500 to-teal-500 text-white shadow-md">
+              <GraduationCap className="h-6 w-6" aria-hidden="true" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold leading-snug text-secondary-900 sm:text-base">
+                Guru Nanak Dev Engineering College, Bidar, Karnataka
+              </p>
+              <p className="text-xs font-medium text-primary-700 sm:text-sm">
+                Department of Computer Science and Engineering
+              </p>
+            </div>
+          </div>
+        </div>
+
         <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-12">
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-primary-200/70 bg-white/80 px-4 py-2 text-sm font-medium text-primary-700 shadow-soft backdrop-blur">

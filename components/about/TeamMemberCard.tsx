@@ -6,6 +6,7 @@ export type TeamMemberBadge = 'Team Leader' | 'Senior Guide'
 export interface TeamMemberCardProps {
   name: string
   initials: string
+  usn?: string
   badge?: TeamMemberBadge
   featured?: boolean
   className?: string
@@ -17,7 +18,7 @@ const badgeStyles: Record<TeamMemberBadge, string> = {
     'bg-gradient-to-r from-primary-600 to-teal-600 text-white shadow-glow ring-1 ring-inset ring-primary-500/30',
 }
 
-export function TeamMemberCard({ name, initials, badge, featured = false, className }: TeamMemberCardProps) {
+export function TeamMemberCard({ name, initials, usn, badge, featured = false, className }: TeamMemberCardProps) {
   const avatarSize = featured ? 'h-36 w-36' : 'h-28 w-28'
   const initialsSize = featured ? 'text-4xl' : 'text-2xl'
 
@@ -95,6 +96,12 @@ export function TeamMemberCard({ name, initials, badge, featured = false, classN
             aria-hidden="true"
           />
         )}
+
+        {usn ? (
+          <p className="mt-3 inline-flex items-center rounded-md bg-secondary-100 px-2.5 py-1 font-mono text-xs font-medium tracking-wide text-secondary-600 ring-1 ring-inset ring-secondary-200">
+            USN: {usn}
+          </p>
+        ) : null}
       </CardContent>
     </Card>
   )

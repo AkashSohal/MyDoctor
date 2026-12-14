@@ -46,6 +46,7 @@ const values = [
 type TeamMember = {
   name: string
   initials: string
+  usn?: string
   badge?: 'Team Leader' | 'Senior Guide'
 }
 
@@ -56,10 +57,10 @@ const seniorGuide: TeamMember = {
 }
 
 const team: TeamMember[] = [
-  { name: 'Akashdeep Singh', initials: 'AS', badge: 'Team Leader' },
-  { name: 'Simar Singh', initials: 'SS' },
-  { name: 'Amrinder Kaur', initials: 'AK' },
-  { name: 'Anshu Maria Zoya', initials: 'AZ' },
+  { name: 'Akashdeep Singh', initials: 'AS', usn: '3GN24CS009', badge: 'Team Leader' },
+  { name: 'Simar Singh', initials: 'SS', usn: '3GN24CS146' },
+  { name: 'Amrinder Kaur', initials: 'AK', usn: '3GN24CS017' },
+  { name: 'Anshu Maria Zoya', initials: 'AZ', usn: '3GN24CS023' },
 ]
 
 export default function AboutPage() {
@@ -171,7 +172,7 @@ export default function AboutPage() {
         <div className="container">
           <div className="text-center max-w-2xl mx-auto mb-12">
             <h2 className="text-3xl font-bold text-secondary-900 mb-4">
-              Meet Our <span className="text-gradient">Team</span>
+              Project <span className="text-gradient">Team</span>
             </h2>
             <div
               className="mx-auto mb-4 h-1 w-16 rounded-full bg-gradient-to-r from-primary-500 to-primary-600"
@@ -198,6 +199,7 @@ export default function AboutPage() {
                 key={member.name}
                 name={member.name}
                 initials={member.initials}
+                usn={member.usn}
                 badge={member.badge}
                 className="mx-auto w-full max-w-sm sm:max-w-none"
               />
