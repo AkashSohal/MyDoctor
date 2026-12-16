@@ -150,21 +150,21 @@ export function NoDoctorsFound({
   }
 
   return (
-    <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
-      <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-secondary-100 text-secondary-400">
-        <Search className="h-10 w-10" />
+    <div className="flex flex-col items-center justify-center rounded-xl border border-secondary-200 bg-white px-4 py-14 text-center">
+      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-lg border border-secondary-200 bg-secondary-50 text-secondary-500">
+        <Search className="h-5 w-5" aria-hidden="true" />
       </div>
-      <h3 className="mt-6 text-xl font-semibold text-secondary-900">No doctors found</h3>
-      <p className="mt-2 text-secondary-500 max-w-md">
-        We couldn&apos;t find any doctors matching your search criteria.
+      <h3 className="mt-4 font-display text-2xl font-semibold text-secondary-900">No doctors found</h3>
+      <p className="mt-2 max-w-md text-sm text-secondary-600">
+        We couldn&apos;t find any doctors matching your current search criteria.
       </p>
-      <div className="mt-8 w-full max-w-md space-y-3">
+      <div className="mt-6 w-full max-w-md space-y-2.5">
         {suggestions.map((suggestion) => (
           <div
             key={suggestion.key}
             className={cn(
-              'p-4 rounded-xl border border-secondary-200 bg-white text-left transition-colors',
-              suggestion.type === 'button' ? 'hover:border-primary-300 hover:bg-primary-50 cursor-pointer' : ''
+              'rounded-lg border border-secondary-200 bg-secondary-50/60 p-3.5 text-left text-sm transition-colors duration-150',
+              suggestion.type === 'button' ? 'cursor-pointer hover:border-primary-300 hover:bg-primary-50/50' : ''
             )}
           >
             {suggestion}

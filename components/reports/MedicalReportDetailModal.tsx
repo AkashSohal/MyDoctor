@@ -129,10 +129,8 @@ export function MedicalReportDetailModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="medical-report-modal-title"
-        className="relative z-10 my-4 w-full max-w-3xl overflow-hidden rounded-2xl border border-secondary-200 bg-white shadow-2xl print:my-0 print:max-w-none print:rounded-none print:border-0 print:shadow-none"
+        className="relative z-10 my-4 w-full max-w-3xl overflow-hidden rounded-2xl border border-secondary-200 bg-white shadow-float print:my-0 print:max-w-none print:rounded-none print:border-0 print:shadow-none"
       >
-        <div className="h-1.5 bg-gradient-to-r from-primary-600 via-sky-500 to-teal-500 print:hidden" />
-
         {/* Header */}
         <div className="flex flex-col gap-4 border-b border-secondary-200 bg-secondary-50/70 px-5 py-5 sm:flex-row sm:items-start sm:justify-between sm:px-6 print:bg-white">
           <div className="min-w-0 flex-1">

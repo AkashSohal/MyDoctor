@@ -336,14 +336,11 @@ export default function DoctorOnboardingPage() {
   return (
     <div className="min-h-screen bg-secondary-50">
       {/* Header */}
-      <div className="bg-white border-b border-secondary-200 sticky top-16 lg:top-28 z-40">
+      <div className="sticky top-16 z-40 border-b border-secondary-200 bg-white">
         <div className="container">
-          <div className="flex items-center justify-between py-4">
-            <Link href="/" className="flex items-center gap-2">
-              <div className="w-10 h-10 rounded-xl bg-primary-600 flex items-center justify-center">
-                <Stethoscope className="h-5 w-5 text-white" />
-              </div>
-              <span className="text-xl font-bold text-secondary-900">MyDoctor</span>
+          <div className="flex items-center justify-between py-3.5">
+            <Link href="/" className="font-display text-lg font-semibold tracking-tight text-secondary-900">
+              Doctor onboarding
             </Link>
             <div className="flex items-center gap-1">
               {steps.map((s, i) => (

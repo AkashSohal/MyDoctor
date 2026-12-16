@@ -218,10 +218,10 @@ export function DoctorProfileClient({ doctor }: DoctorProfileClientProps) {
       </div>
 
       {/* Tab Navigation */}
-      <div className="bg-white border-b border-secondary-200 sticky top-16 lg:top-28 z-40 shadow-sm">
+      <div className="sticky top-16 z-40 border-b border-secondary-200 bg-white">
         <div className="container">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="flex w-full h-14 justify-start lg:justify-center bg-transparent overflow-x-auto scrollbar-hide">
+            <TabsList className="flex h-14 w-full justify-start overflow-x-auto rounded-none border-0 bg-transparent p-0 scrollbar-hide lg:justify-center">
               {['overview', 'availability', 'hospitals', 'reviews', 'map'].map((tab) => (
                 <TabsTrigger
                   key={tab}

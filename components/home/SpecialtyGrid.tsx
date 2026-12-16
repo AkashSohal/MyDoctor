@@ -8,47 +8,49 @@ interface SpecialtyGridProps {
 
 export function SpecialtyGrid({ items }: SpecialtyGridProps) {
   return (
-    <section id="specialties" className="section bg-mesh">
+    <section id="specialties" className="section bg-secondary-50">
       <div className="container">
         <div className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full bg-primary-100 px-4 py-2 text-sm font-medium text-primary-700">
-              Specialties
-            </div>
-            <h2 className="mt-3 text-3xl font-bold tracking-tight text-secondary-900 sm:text-4xl">
-              Browse Medical Specialties
+          <div className="max-w-2xl">
+            <p className="eyebrow">Specialties</p>
+            <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-secondary-900 sm:text-4xl">
+              Browse medical specialties
             </h2>
-            <p className="mt-2 max-w-2xl text-secondary-600">
-              Pick a specialty to see verified doctors, their qualifications, fees, and schedules.
+            <p className="mt-2.5 text-sm leading-relaxed text-secondary-600 sm:text-base">
+              Select a field of care to view verified doctors, qualifications, consultation fees,
+              and published clinic schedules.
             </p>
           </div>
           <Link
             href="/specialties"
-            className="inline-flex shrink-0 items-center gap-2 font-medium text-primary-600 transition-colors hover:text-primary-700"
+            className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-primary-700 transition-colors duration-150 hover:text-primary-800"
           >
             View all specialties
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
 
-        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
           {items.map((item) => (
             <li key={item.key}>
               <Link
                 href={item.href}
-                className="group flex h-full flex-col items-center rounded-2xl border border-secondary-200 bg-white p-5 text-center shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary-300 hover:bg-primary-50 hover:shadow-glow"
+                className="group flex h-full flex-col justify-between rounded-xl border border-secondary-200 bg-white p-4 transition-colors duration-150 hover:border-primary-300 hover:bg-primary-50/40 sm:p-5"
               >
-                <span className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-100 to-teal-100 text-primary-600 transition-all duration-300 group-hover:from-primary-500 group-hover:to-teal-500 group-hover:text-white">
-                  <item.icon className="h-7 w-7" aria-hidden="true" />
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-primary-50 text-primary-700 transition-colors duration-150 group-hover:bg-primary-600 group-hover:text-white">
+                  <item.icon className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <span className="mt-3 text-sm font-medium text-secondary-900 transition-colors group-hover:text-primary-600">
-                  {item.name}
-                </span>
-                {typeof item.count === 'number' && item.count > 0 && (
-                  <span className="mt-1 text-xs text-secondary-500">
-                    {item.count} {item.count === 1 ? 'doctor' : 'doctors'}
+                <div className="mt-4">
+                  <span className="block text-sm font-semibold leading-snug text-secondary-900 transition-colors duration-150 group-hover:text-primary-800">
+                    {item.name}
                   </span>
-                )}
+                  {typeof item.count === 'number' && item.count > 0 && (
+                    <span className="mt-1 block text-xs tabular-nums text-secondary-500">
+                      {item.count.toLocaleString('en-IN')}{' '}
+                      {item.count === 1 ? 'doctor' : 'doctors'}
+                    </span>
+                  )}
+                </div>
               </Link>
             </li>
           ))}

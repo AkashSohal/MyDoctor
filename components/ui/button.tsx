@@ -6,24 +6,24 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center whitespace-nowrap rounded-xl text-sm font-medium ring-offset-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
+  'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium ring-offset-white transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variant: {
-        default: 'bg-primary-600 text-white hover:bg-primary-700 shadow-soft',
-        destructive: 'bg-red-600 text-white hover:bg-red-700 shadow-soft',
-        outline: 'border border-secondary-300 bg-white hover:bg-secondary-50',
+        default: 'bg-primary-600 text-white hover:bg-primary-700',
+        destructive: 'bg-red-700 text-white hover:bg-red-800',
+        outline: 'border border-secondary-300 bg-white text-secondary-800 hover:border-secondary-400 hover:bg-secondary-50',
         secondary: 'bg-secondary-100 text-secondary-900 hover:bg-secondary-200',
-        ghost: 'hover:bg-secondary-100 hover:text-secondary-900',
-        link: 'text-primary-600 underline-offset-4 hover:underline',
-        success: 'bg-green-600 text-white hover:bg-green-700 shadow-soft',
-        warning: 'bg-amber-600 text-white hover:bg-amber-700 shadow-soft',
+        ghost: 'text-secondary-700 hover:bg-secondary-100 hover:text-secondary-900',
+        link: 'text-primary-700 underline-offset-4 hover:underline',
+        success: 'bg-emerald-700 text-white hover:bg-emerald-800',
+        warning: 'bg-amber-600 text-white hover:bg-amber-700',
       },
       size: {
         default: 'h-10 px-4 py-2',
         sm: 'h-9 rounded-lg px-3 text-xs',
-        lg: 'h-11 rounded-xl px-8 text-base',
-        xl: 'h-12 rounded-xl px-10 text-lg',
+        lg: 'h-11 rounded-lg px-6 text-sm font-semibold',
+        xl: 'h-12 rounded-lg px-7 text-base font-semibold',
         icon: 'h-10 w-10',
       },
     },
@@ -54,10 +54,11 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {loading ? (
           <>
             <svg
-              className="mr-2 h-4 w-4 animate-spin"
+              className="h-4 w-4 animate-spin"
               xmlns="http://www.w3.org/2000/svg"
               fill="none"
               viewBox="0 0 24 24"
+              aria-hidden="true"
             >
               <circle
                 className="opacity-25"

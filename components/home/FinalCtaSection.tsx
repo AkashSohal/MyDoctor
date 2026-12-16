@@ -1,57 +1,40 @@
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
-import { Search, Compass } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 
 export function FinalCtaSection() {
   return (
-    <section className="section">
+    <section className="border-t border-secondary-200 bg-white py-14 sm:py-18 lg:py-20">
       <div className="container">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary-600 via-primary-700 to-teal-600 p-8 md:p-14">
-          <div className="absolute inset-0 bg-grid opacity-10" aria-hidden="true" />
-          <div
-            className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-white/10 blur-3xl"
-            aria-hidden="true"
-          />
-          <div
-            className="absolute -bottom-20 -left-20 h-64 w-64 rounded-full bg-teal-500/20 blur-3xl"
-            aria-hidden="true"
-          />
-
-          <div className="relative z-10 text-center">
-            <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
-              Find Your Doctor Today
+        <div className="flex flex-col items-start justify-between gap-8 rounded-2xl bg-primary-900 px-6 py-10 sm:px-10 sm:py-12 lg:flex-row lg:items-center lg:px-14 lg:py-14">
+          <div className="max-w-xl">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary-200">
+              Get started
+            </p>
+            <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+              Find the right specialist today
             </h2>
-            <p className="mx-auto mt-4 max-w-2xl text-primary-100">
-              Search the MyDoctor directory by specialty, location, or name — then book an
-              appointment time that works for you.
+            <p className="mt-3 text-sm leading-relaxed text-primary-100 sm:text-base">
+              Search verified doctors by specialty, city, or name — then pick a consultation time
+              that fits your schedule.
             </p>
-            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Button
-                size="xl"
-                asChild
-                className="w-full gap-2 bg-white font-semibold text-primary-700 shadow-lg hover:bg-primary-50 sm:w-auto"
-              >
-                <Link href="/doctors">
-                  <Search className="h-5 w-5" aria-hidden="true" />
-                  Find a Doctor
-                </Link>
-              </Button>
-              <Button
-                size="xl"
-                variant="outline"
-                asChild
-                className="w-full gap-2 border-2 border-white/40 font-semibold text-white hover:bg-white/10 sm:w-auto"
-              >
-                <Link href="/specialties">
-                  <Compass className="h-5 w-5" aria-hidden="true" />
-                  Explore Specialists
-                </Link>
-              </Button>
-            </div>
-            <p className="mt-8 text-sm text-primary-200">
-              MyDoctor is a discovery and appointment-support platform. Please verify credentials
-              and availability with the doctor or hospital before visiting.
-            </p>
+          </div>
+
+          <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center lg:shrink-0">
+            <Button
+              size="lg"
+              asChild
+              className="h-11 bg-white px-6 font-semibold text-primary-900 hover:bg-primary-50"
+            >
+              <Link href="/doctors">Find a Doctor</Link>
+            </Button>
+            <Link
+              href="/auth/register?role=doctor"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-primary-100 underline-offset-4 transition-colors duration-150 hover:text-white hover:underline"
+            >
+              Register as a doctor
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
           </div>
         </div>
       </div>

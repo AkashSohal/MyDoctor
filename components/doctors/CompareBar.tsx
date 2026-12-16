@@ -31,17 +31,17 @@ export function CompareBar() {
       role="region"
       aria-label="Doctor comparison"
     >
-      <div className="mx-auto max-w-6xl rounded-2xl border border-secondary-200 bg-white/95 shadow-card backdrop-blur">
-        <div className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:gap-4 sm:p-4">
+      <div className="mx-auto max-w-[1200px] rounded-xl border border-secondary-200 bg-white/95 shadow-float backdrop-blur">
+        <div className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:gap-4 sm:p-3.5">
           {/* Count indicator */}
-          <div className="flex shrink-0 items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-100 text-primary-700">
+          <div className="flex shrink-0 items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-50 text-primary-700">
               <GitCompare className="h-4 w-4" aria-hidden="true" />
             </span>
             <div className="leading-tight">
               <p className="text-sm font-semibold text-secondary-900">
                 Compare doctors{' '}
-                <span className="text-primary-600">
+                <span className="tabular-nums text-primary-700">
                   {count}/{MAX_COMPARE_DOCTORS}
                 </span>
               </p>

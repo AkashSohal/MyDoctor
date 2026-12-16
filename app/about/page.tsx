@@ -1,45 +1,52 @@
 import { Metadata } from 'next'
 import Link from 'next/link'
-import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { TeamMemberCard } from '@/components/about/TeamMemberCard'
-import { Shield, Heart, Users, Star, Lightbulb, Target, ArrowRight } from 'lucide-react'
+import { EditorialImage } from '@/components/common/EditorialImage'
+import { ArrowRight } from 'lucide-react'
 
 export const metadata: Metadata = {
   title: 'About MyDoctor | Find the Right Doctor Near You',
-  description: 'Learn about MyDoctor\'s mission to help patients find verified, highly-rated specialists with transparent information.',
+  description:
+    'Learn about MyDoctor’s mission to help patients find verified specialists with transparent information and private medical reports.',
 }
 
 const values = [
   {
-    icon: Shield,
-    title: 'Trust & Verification',
-    description: 'Every doctor on MyDoctor undergoes rigorous verification of medical registration, qualifications, and credentials before they appear on our platform.',
+    index: '01',
+    title: 'Trust & verification',
+    description:
+      'Every physician submits their medical registration number, council, and qualifications for review before a Verified mark appears on their profile.',
   },
   {
-    icon: Heart,
-    title: 'Patient First',
-    description: 'We prioritize patient needs above all. No paid promotions influence our search rankings. Our Best Match algorithm serves patients, not advertisers.',
+    index: '02',
+    title: 'Patient first',
+    description:
+      'No paid promotions influence search rankings. Our Best Match scoring serves patients looking for relevant, accessible care.',
   },
   {
-    icon: Users,
-    title: 'Real Reviews Only',
-    description: 'Only verified patients who completed appointments can leave reviews. We prevent fake reviews through strict verification and moderation.',
+    index: '03',
+    title: 'Real reviews only',
+    description:
+      'Only signed-in patients with completed appointments can leave reviews, and submissions are moderated to keep feedback authentic.',
   },
   {
-    icon: Star,
-    title: 'Quality Over Quantity',
-    description: 'We consider review count alongside ratings. A 4.8 rating from 500 reviews ranks higher than 5.0 from 2 reviews. Quality matters.',
+    index: '04',
+    title: 'Quality over volume',
+    description:
+      'Review count is weighed alongside star ratings so established, consistently rated clinicians are ranked fairly.',
   },
   {
-    icon: Lightbulb,
-    title: 'Transparency',
-    description: 'Full disclosure of consultation fees, hospital affiliations, availability schedules, and doctor qualifications. No hidden surprises.',
+    index: '05',
+    title: 'Complete transparency',
+    description:
+      'Consultation fees, hospital affiliations, weekly availability schedules, and qualifications are presented clearly before booking.',
   },
   {
-    icon: Target,
-    title: 'Smart Matching',
-    description: 'Our algorithm weighs specialty relevance (30%), patient ratings (20%), verification (15%), experience (15%), availability (10%), and distance (10%).',
+    index: '06',
+    title: 'Smart matching',
+    description:
+      'Match scoring weighs specialty relevance (30%), ratings (20%), verification (15%), experience (15%), availability (10%), and distance (10%).',
   },
 ]
 
@@ -67,26 +74,31 @@ export default function AboutPage() {
   return (
     <div className="min-h-screen bg-secondary-50">
       {/* Hero */}
-      <section className="bg-gradient-to-b from-primary-50 via-white to-secondary-50 py-20">
-        <div className="container">
-          <div className="max-w-3xl mx-auto text-center">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary-100 text-primary-700 text-sm font-medium mb-6">
-              Our Story
-            </div>
-            <h1 className="text-4xl sm:text-5xl font-bold text-secondary-900 tracking-tight mb-6">
-              Making Healthcare{' '}
-              <span className="text-gradient">Accessible & Transparent</span>
+      <section className="border-b border-secondary-200 bg-white">
+        <div className="container py-14 sm:py-16 lg:py-20">
+          <div className="max-w-3xl">
+            <p className="eyebrow">Our story</p>
+            <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight text-secondary-900 sm:text-5xl">
+              Making healthcare{' '}
+              <span className="font-normal italic text-primary-700">
+                accessible &amp; transparent
+              </span>
             </h1>
-            <p className="text-lg sm:text-xl text-secondary-600 mb-8 max-w-2xl mx-auto">
-              MyDoctor was founded on a simple belief: finding the right doctor should be easy, transparent, and trustworthy. 
-              We&apos;re building the platform we wished existed when we needed care.
+            <p className="mt-4 max-w-2xl text-base leading-relaxed text-secondary-600 sm:text-lg">
+              MyDoctor was built on a straightforward belief: finding a verified doctor should be
+              clear, calm, and trustworthy. Built at Guru Nanak Dev Engineering College, Bidar, in
+              the Department of Computer Science and Engineering.
             </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Link href="/doctors">
-                <Button size="lg">Find a Doctor</Button>
-              </Link>
-              <Link href="/auth/register?role=doctor">
-                <Button size="lg" variant="outline">Join as a Doctor</Button>
+            <div className="mt-7 flex flex-wrap items-center gap-5">
+              <Button asChild size="lg">
+                <Link href="/doctors">Find a Doctor</Link>
+              </Button>
+              <Link
+                href="/auth/register?role=doctor"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-secondary-800 transition-colors duration-150 hover:text-primary-700"
+              >
+                Join as a doctor
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
           </div>
@@ -96,104 +108,94 @@ export default function AboutPage() {
       {/* Mission */}
       <section className="section bg-white">
         <div className="container">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
-            <div>
-              <h2 className="text-3xl font-bold text-secondary-900 mb-6">Our Mission</h2>
-              <div className="space-y-4 text-lg text-secondary-600">
-                <p>
-                  MyDoctor exists to bridge the gap between patients and quality healthcare providers. 
-                  In India&apos;s complex healthcare landscape, patients often struggle to find verified specialists, 
-                  compare options, and make informed decisions.
-                </p>
-                <p>
-                  We&apos;re changing that by creating a platform where every doctor is verified, every review is authentic, 
-                  and every piece of information helps you choose with confidence.
-                </p>
-                <p className="font-medium text-primary-700">
-                  &quot;Nearby. Verified. Trusted.&quot; &mdash; This isn&apos;t just a tagline. It&apos;s our promise to every patient.
-                </p>
-              </div>
+          <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
+            <div className="space-y-4 lg:col-span-6">
+              <p className="eyebrow">Mission</p>
+              <h2 className="font-display text-3xl font-semibold tracking-tight text-secondary-900">
+                Nearby. Verified. Trusted.
+              </h2>
+              <p className="text-sm leading-relaxed text-secondary-600 sm:text-base">
+                MyDoctor bridges the gap between patients and verified healthcare providers.
+                Across India&apos;s busy clinical landscape, patients often struggle to confirm
+                credentials, compare consultation fees, and keep track of follow-up reports.
+              </p>
+              <p className="text-sm leading-relaxed text-secondary-600 sm:text-base">
+                We bring verified registration records, authentic completed-visit reviews,
+                published clinic schedules, emergency contacts, and private doctor-to-patient
+                medical reports together in one calm interface.
+              </p>
             </div>
-            <div className="bg-primary-50 rounded-2xl p-8">
-              <h3 className="text-xl font-semibold text-primary-900 mb-4">What Makes Us Different</h3>
-              <ul className="space-y-3 text-primary-700">
-                <li className="flex items-center gap-3">
-                  <Shield className="h-5 w-5 text-primary-600 flex-shrink-0" />
-                  100% verified doctor profiles
-                </li>
-                <li className="flex items-center gap-3">
-                  <Heart className="h-5 w-5 text-primary-600 flex-shrink-0" />
-                  Zero paid promotion in rankings
-                </li>
-                <li className="flex items-center gap-3">
-                  <Star className="h-5 w-5 text-primary-600 flex-shrink-0" />
-                  Verified patient reviews only
-                </li>
-                <li className="flex items-center gap-3">
-                  <Target className="h-5 w-5 text-primary-600 flex-shrink-0" />
-                  Transparent matching algorithm
-                </li>
-                <li className="flex items-center gap-3">
-                  <Users className="h-5 w-5 text-primary-600 flex-shrink-0" />
-                  Patient-first design philosophy
-                </li>
-              </ul>
+
+            <div className="lg:col-span-6">
+              <EditorialImage
+                src="/images/step_search_clinic_1797450686351.jpg"
+                alt="Sunlit modern medical clinic reception area with minimalist stone counter"
+                fallbackLabel="Nearby. Verified. Trusted."
+                className="aspect-[16/10] w-full rounded-2xl border border-secondary-200"
+              />
             </div>
           </div>
         </div>
       </section>
 
-      {/* Values */}
-      <section className="section bg-secondary-50">
+      {/* Core Values */}
+      <section className="section border-y border-secondary-200 bg-secondary-50">
         <div className="container">
-          <div className="text-center max-w-2xl mx-auto mb-16">
-            <h2 className="text-3xl font-bold text-secondary-900 mb-4">Our Core Values</h2>
-            <p className="text-lg text-secondary-600">These principles guide every decision we make</p>
-          </div>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {values.map((value) => (
-              <Card key={value.title} className="h-full">
-                <CardContent className="p-6">
-                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-primary-100 text-primary-600 mb-4">
-                    <value.icon className="h-6 w-6" />
-                  </div>
-                  <h3 className="text-lg font-semibold text-secondary-900 mb-2">{value.title}</h3>
-                  <p className="text-secondary-600">{value.description}</p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Team */}
-      <section className="section bg-white">
-        <div className="container">
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <h2 className="text-3xl font-bold text-secondary-900 mb-4">
-              Project <span className="text-gradient">Team</span>
+          <div className="mb-10 max-w-2xl">
+            <p className="eyebrow">Principles</p>
+            <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-secondary-900">
+              Our core values
             </h2>
-            <div
-              className="mx-auto mb-4 h-1 w-16 rounded-full bg-gradient-to-r from-primary-500 to-primary-600"
-              aria-hidden="true"
-            />
-            <p className="text-lg text-secondary-600">
-              Together, we are building a smarter, more accessible healthcare experience.
+            <p className="mt-2.5 text-sm leading-relaxed text-secondary-600 sm:text-base">
+              The standards that guide every search result, verification check, and patient record.
             </p>
           </div>
 
-          <div className="mb-14 flex justify-center">
+          <ol className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {values.map((value) => (
+              <li
+                key={value.index}
+                className="rounded-xl border border-secondary-200 bg-white p-6"
+              >
+                <span className="font-mono text-xs font-medium text-primary-700">
+                  {value.index}
+                </span>
+                <h3 className="mt-3 font-display text-xl font-semibold text-secondary-900">
+                  {value.title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-secondary-600">
+                  {value.description}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* Project Team */}
+      <section className="section bg-white">
+        <div className="container">
+          <div className="mx-auto mb-12 max-w-2xl text-center">
+            <p className="eyebrow">Department of CSE · GNDEC Bidar</p>
+            <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-secondary-900 sm:text-4xl">
+              Project team
+            </h2>
+            <p className="mt-2.5 text-sm leading-relaxed text-secondary-600 sm:text-base">
+              Designed and developed at Guru Nanak Dev Engineering College, Bidar, Karnataka.
+            </p>
+          </div>
+
+          <div className="mb-8 flex justify-center">
             <TeamMemberCard
               name={seniorGuide.name}
               initials={seniorGuide.initials}
               badge={seniorGuide.badge}
               featured
-              className="w-full max-w-md"
+              className="w-full max-w-sm"
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {team.map((member) => (
               <TeamMemberCard
                 key={member.name}
@@ -209,23 +211,30 @@ export default function AboutPage() {
       </section>
 
       {/* CTA */}
-      <section className="section bg-primary-600">
-        <div className="container text-center">
-          <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">Ready to Find Your Doctor?</h2>
-          <p className="text-primary-100 text-lg mb-8 max-w-2xl mx-auto">
-            Join thousands of patients who trust MyDoctor to find verified, highly-rated specialists near them.
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link href="/doctors">
-              <Button size="lg" className="w-full sm:w-auto bg-white text-primary-600 hover:bg-primary-50 px-8">
-                Find Doctors Now
+      <section className="border-t border-secondary-200 bg-secondary-50 py-14 sm:py-16">
+        <div className="container">
+          <div className="flex flex-col items-start justify-between gap-6 rounded-2xl bg-primary-900 px-6 py-10 sm:px-10 lg:flex-row lg:items-center lg:px-14">
+            <div className="max-w-xl">
+              <h2 className="font-display text-3xl font-semibold tracking-tight text-white">
+                Ready to find your doctor?
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-primary-100 sm:text-base">
+                Search verified specialists near you, or register your clinic profile to start
+                managing appointments and patient reports.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-4">
+              <Button asChild size="lg" className="bg-white font-semibold text-primary-900 hover:bg-primary-50">
+                <Link href="/doctors">Find Doctors Now</Link>
               </Button>
-            </Link>
-            <Link href="/auth/register?role=doctor">
-              <Button size="lg" variant="outline" className="w-full sm:w-auto border-white text-white hover:bg-primary-700 px-8">
-                Are You a Doctor?
-              </Button>
-            </Link>
+              <Link
+                href="/auth/register?role=doctor"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-primary-100 underline-offset-4 hover:text-white hover:underline"
+              >
+                Register as a doctor
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
         </div>
       </section>

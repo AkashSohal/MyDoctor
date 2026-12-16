@@ -128,139 +128,110 @@ export function PatientDashboardClient({
 
   return (
     <div className="min-h-screen bg-secondary-50">
-      {/* Welcome Banner */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-primary-600 via-primary-700 to-teal-600 print:hidden">
-        <div className="absolute inset-0">
-          <div className="absolute top-10 right-10 w-48 h-48 rounded-full bg-white/10 blur-3xl" />
-          <div className="absolute bottom-10 left-10 w-64 h-64 rounded-full bg-teal-500/20 blur-3xl" />
-          <div className="absolute inset-0 bg-grid opacity-10" />
-        </div>
-        <div className="relative z-10 container py-8 sm:py-10">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      {/* Dashboard Header */}
+      <div className="border-b border-primary-950 bg-primary-900 print:hidden">
+        <div className="container py-8 sm:py-10">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-white mb-2">
-                Welcome back, {user.full_name || 'Patient'} 👋
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary-200">
+                Patient dashboard
+              </p>
+              <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+                Welcome back, {user.full_name || 'Patient'}
               </h1>
-              <p className="text-primary-100">
-                {upcomingAppointments.length > 0 
-                  ? `You have ${upcomingAppointments.length} upcoming appointment${upcomingAppointments.length > 1 ? 's' : ''}`
-                  : 'Ready to find your next doctor?'
-                }
+              <p className="mt-1.5 text-sm text-primary-100">
+                {upcomingAppointments.length > 0
+                  ? `You have ${upcomingAppointments.length} upcoming appointment${upcomingAppointments.length > 1 ? 's' : ''}.`
+                  : 'Browse verified specialists, manage visits, and view shared medical reports.'}
               </p>
             </div>
-            <div className="flex items-center gap-3">
-              <Link href="/doctors">
-                <Button className="bg-white text-primary-600 hover:bg-primary-50 shadow-lg hover:shadow-xl transition-all duration-300 font-semibold">
-                  <Plus className="h-4 w-4 mr-2" />
+            <div className="shrink-0">
+              <Button
+                asChild
+                className="bg-white font-semibold text-primary-900 hover:bg-primary-50"
+              >
+                <Link href="/doctors">
+                  <Plus className="h-4 w-4" aria-hidden="true" />
                   Find Doctors
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Stats Cards */}
-      <div className="container py-6">
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-8 -mt-12 relative z-10 print:hidden">
-          <Card className="border-0 shadow-card overflow-hidden">
-            <div className="h-1 bg-gradient-to-r from-primary-500 to-teal-500" />
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary-500 to-teal-500 flex items-center justify-center shadow-lg">
-                  <Calendar className="h-6 w-6 text-white" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-secondary-900">
-                    {upcomingAppointments.filter(a => a.status === 'confirmed').length}
-                  </p>
-                  <p className="text-sm text-secondary-500">Upcoming</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-0 shadow-card overflow-hidden">
-            <div className="h-1 bg-gradient-to-r from-green-500 to-emerald-500" />
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-green-500 to-emerald-500 flex items-center justify-center shadow-lg">
-                  <CheckCircle className="h-6 w-6 text-white" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-secondary-900">
-                    {pastAppointments.filter(a => a.status === 'completed').length}
-                  </p>
-                  <p className="text-sm text-secondary-500">Completed</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-0 shadow-card overflow-hidden">
-            <div className="h-1 bg-gradient-to-r from-amber-500 to-orange-500" />
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center shadow-lg">
-                  <Heart className="h-6 w-6 text-white" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-secondary-900">{savedDoctors.length}</p>
-                  <p className="text-sm text-secondary-500">Saved</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-0 shadow-card overflow-hidden">
-            <div className="h-1 bg-gradient-to-r from-purple-500 to-pink-500" />
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center shadow-lg">
-                  <Star className="h-6 w-6 text-white" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-secondary-900">{reviews.length}</p>
-                  <p className="text-sm text-secondary-500">Reviews</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          <button
-            type="button"
-            onClick={() => {
-              setReportAppointmentFilter(null)
-              setActiveTab('reports')
-            }}
-            className="col-span-2 md:col-span-1 rounded-xl text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-          >
-            <Card className="h-full border-0 shadow-card overflow-hidden transition-shadow hover:shadow-md">
-              <div className="h-1 bg-gradient-to-r from-sky-500 to-blue-600" />
-              <CardContent className="p-6">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center shadow-lg">
-                    <FileText className="h-6 w-6 text-white" />
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold text-secondary-900">{medicalReports.length}</p>
-                    <p className="text-sm text-secondary-500">Reports</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </button>
+      {/* Unified horizontal KPI strip */}
+      <div className="container py-6 sm:py-8">
+        <div className="mb-7 overflow-hidden rounded-xl border border-secondary-200 bg-white print:hidden" role="region" aria-label="Account summary">
+          <div className="grid grid-cols-2 divide-y divide-secondary-200 sm:grid-cols-3 lg:grid-cols-5 lg:divide-x lg:divide-y-0">
+            <div className="p-4 sm:p-5">
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-secondary-500">
+                Upcoming
+              </p>
+              <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-secondary-900 sm:text-3xl">
+                {upcomingAppointments.filter((a) => a.status === 'confirmed').length}
+              </p>
+            </div>
+            <div className="border-l border-secondary-200 p-4 sm:p-5 lg:border-l-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-secondary-500">
+                Completed
+              </p>
+              <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-secondary-900 sm:text-3xl">
+                {pastAppointments.filter((a) => a.status === 'completed').length}
+              </p>
+            </div>
+            <div className="p-4 sm:border-l sm:border-t-0 sm:border-secondary-200 sm:p-5 lg:border-l-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-secondary-500">
+                Saved
+              </p>
+              <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-secondary-900 sm:text-3xl">
+                {savedDoctors.length}
+              </p>
+            </div>
+            <div className="border-l border-secondary-200 p-4 sm:border-l-0 sm:p-5">
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-secondary-500">
+                Reviews
+              </p>
+              <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-secondary-900 sm:text-3xl">
+                {reviews.length}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setReportAppointmentFilter(null)
+                setActiveTab('reports')
+              }}
+              className="col-span-2 p-4 text-left transition-colors duration-150 hover:bg-primary-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-600 sm:border-l sm:border-secondary-200 sm:p-5 lg:col-span-1 lg:border-l-0"
+            >
+              <span className="block text-xs font-semibold uppercase tracking-[0.08em] text-primary-700">
+                Reports
+              </span>
+              <span className="mt-1 block font-display text-2xl font-semibold tabular-nums text-secondary-900 sm:text-3xl">
+                {medicalReports.length}
+              </span>
+            </button>
+          </div>
         </div>
 
         {/* Tabs */}
         <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-          <TabsList className="grid w-full grid-cols-2 h-auto gap-1 sm:h-10 sm:grid-cols-5 print:hidden">
-            <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
-            <TabsTrigger value="past">Past</TabsTrigger>
-            <TabsTrigger value="reports">
+          <TabsList className="grid h-auto w-full grid-cols-2 gap-1 rounded-xl border border-secondary-200 bg-white p-1 sm:grid-cols-5 print:hidden">
+            <TabsTrigger value="upcoming" className="data-[state=active]:bg-primary-50 data-[state=active]:text-primary-800 data-[state=active]:shadow-none">
+              Upcoming
+            </TabsTrigger>
+            <TabsTrigger value="past" className="data-[state=active]:bg-primary-50 data-[state=active]:text-primary-800 data-[state=active]:shadow-none">
+              Past
+            </TabsTrigger>
+            <TabsTrigger value="reports" className="data-[state=active]:bg-primary-50 data-[state=active]:text-primary-800 data-[state=active]:shadow-none">
               {medicalReports.length > 0 ? `Reports (${medicalReports.length})` : 'Reports'}
             </TabsTrigger>
-            <TabsTrigger value="saved">Saved Doctors</TabsTrigger>
-            <TabsTrigger value="reviews">My Reviews</TabsTrigger>
+            <TabsTrigger value="saved" className="data-[state=active]:bg-primary-50 data-[state=active]:text-primary-800 data-[state=active]:shadow-none">
+              Saved Doctors
+            </TabsTrigger>
+            <TabsTrigger value="reviews" className="data-[state=active]:bg-primary-50 data-[state=active]:text-primary-800 data-[state=active]:shadow-none">
+              My Reviews
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="upcoming" className="mt-6">

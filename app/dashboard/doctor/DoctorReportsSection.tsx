@@ -492,11 +492,12 @@ export function DoctorReportsSection({
   return (
     <div className="space-y-5">
       {/* Section Header */}
-      <Card className="overflow-hidden border-0 shadow-card">
-        <div className="h-1 bg-gradient-to-r from-sky-500 to-blue-600" />
+      <Card>
         <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div>
-            <h2 className="text-xl font-semibold text-secondary-900">Patient Medical Reports</h2>
+            <h2 className="font-display text-2xl font-semibold tracking-tight text-secondary-900">
+              Patient Medical Reports
+            </h2>
             <p className="mt-1 text-sm text-secondary-500">
               Issue consultation summaries, prescriptions, lab notes, and optional PDF or image files directly to your patients.
             </p>
@@ -507,7 +508,7 @@ export function DoctorReportsSection({
             disabled={reportsUnavailable || eligiblePatients.length === 0}
             className="shrink-0"
           >
-            <FilePlus2 className="mr-2 h-4 w-4" />
+            <FilePlus2 className="h-4 w-4" aria-hidden="true" />
             New Report
           </Button>
         </CardContent>
@@ -735,12 +736,11 @@ export function DoctorReportsSection({
             role="dialog"
             aria-modal="true"
             aria-labelledby="report-form-modal-title"
-            className="relative z-10 my-4 w-full max-w-2xl overflow-hidden rounded-2xl border border-secondary-200 bg-white shadow-2xl"
+            className="relative z-10 my-4 w-full max-w-2xl overflow-hidden rounded-2xl border border-secondary-200 bg-white shadow-float"
           >
-            <div className="h-1.5 bg-gradient-to-r from-sky-500 to-primary-600" />
-            <div className="flex items-center justify-between border-b border-secondary-200 px-5 py-4 sm:px-6">
+            <div className="flex items-center justify-between border-b border-secondary-200 bg-secondary-50/70 px-5 py-4 sm:px-6">
               <div>
-                <h2 id="report-form-modal-title" className="text-lg font-bold text-secondary-900">
+                <h2 id="report-form-modal-title" className="font-display text-xl font-semibold tracking-tight text-secondary-900">
                   {editingReport ? 'Edit Medical Report' : 'Give Medical Report'}
                 </h2>
                 <p className="text-xs text-secondary-500">

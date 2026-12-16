@@ -203,18 +203,6 @@ export default async function HomePage() {
       <HospitalsSection hospitals={hospitalsData} />
 
       <FinalCtaSection />
-
-      <section className="border-t border-secondary-200 bg-secondary-100 py-8">
-        <div className="container">
-          <p className="mx-auto max-w-4xl text-sm leading-relaxed text-secondary-600">
-            <strong className="text-secondary-900">Medical Disclaimer:</strong> MyDoctor helps
-            patients discover and compare healthcare providers. Information is provided for
-            informational purposes only. Please verify doctor credentials, availability, and
-            consultation details with the doctor or hospital before visiting. MyDoctor does not
-            provide medical advice, diagnosis, or treatment.
-          </p>
-        </div>
-      </section>
     </div>
   )
 }

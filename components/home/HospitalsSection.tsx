@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Hospital, MapPin, Phone, Globe, Users, Navigation, ArrowRight, BadgeCheck } from 'lucide-react'
+import { Building2, MapPin, Navigation, ArrowRight, BadgeCheck } from 'lucide-react'
 
 export interface HospitalCardData {
   id: string
@@ -27,27 +27,34 @@ function directionsUrl(hospital: HospitalCardData): string | null {
   return null
 }
 
+function safeExternalUrl(raw?: string | null): string | null {
+  if (!raw) return null
+  try {
+    const parsed = new URL(raw)
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.toString() : null
+  } catch {
+    return null
+  }
+}
+
 export function HospitalsSection({ hospitals }: HospitalsSectionProps) {
   return (
-    <section className="section bg-gradient-to-b from-sky-50 to-white">
+    <section className="section bg-secondary-50">
       <div className="container">
         <div className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full bg-primary-100 px-4 py-2 text-sm font-medium text-primary-700">
-              <Hospital className="h-4 w-4" aria-hidden="true" />
-              Hospitals & clinics
-            </div>
-            <h2 className="mt-3 text-3xl font-bold tracking-tight text-secondary-900 sm:text-4xl">
-              Healthcare Around You.
+          <div className="max-w-2xl">
+            <p className="eyebrow">Hospitals &amp; clinics</p>
+            <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-secondary-900 sm:text-4xl">
+              Healthcare around you
             </h2>
-            <p className="mt-2 max-w-2xl text-secondary-600">
-              Facilities listed on MyDoctor, with the contact details and locations they have
-              shared with us.
+            <p className="mt-2.5 text-sm leading-relaxed text-secondary-600 sm:text-base">
+              Verified hospitals and clinics listed on MyDoctor, along with their locations,
+              contact details, and affiliated specialists.
             </p>
           </div>
           <Link
             href="/hospitals"
-            className="inline-flex shrink-0 items-center gap-2 font-medium text-primary-600 transition-colors hover:text-primary-700"
+            className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-primary-700 transition-colors duration-150 hover:text-primary-800"
           >
             View all facilities
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -55,102 +62,115 @@ export function HospitalsSection({ hospitals }: HospitalsSectionProps) {
         </div>
 
         {hospitals.length === 0 ? (
-          <div className="rounded-2xl border border-secondary-200 bg-white px-6 py-12 text-center">
-            <Hospital className="mx-auto h-10 w-10 text-secondary-400" aria-hidden="true" />
-            <h3 className="mt-4 text-lg font-semibold text-secondary-900">
+          <div className="rounded-xl border border-secondary-200 bg-white px-6 py-12 text-center">
+            <span className="mx-auto inline-flex h-11 w-11 items-center justify-center rounded-lg border border-secondary-200 bg-secondary-50 text-secondary-500">
+              <Building2 className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <h3 className="mt-4 font-display text-xl font-semibold text-secondary-900">
               No hospitals listed yet
             </h3>
-            <p className="mx-auto mt-2 max-w-md text-secondary-500">
-              Facilities are added as they join MyDoctor. You can still find doctors by specialty.
+            <p className="mx-auto mt-2 max-w-md text-sm text-secondary-600">
+              Facilities appear here after verification. You can still browse doctors by specialty.
             </p>
             <Link
               href="/doctors"
-              className="mt-6 inline-flex items-center gap-2 font-medium text-primary-600 hover:text-primary-700"
+              className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-primary-700 transition-colors duration-150 hover:text-primary-800"
             >
               Browse doctors
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
         ) : (
-          <ul className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+          <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {hospitals.map((hospital) => {
               const directions = directionsUrl(hospital)
+              const website = safeExternalUrl(hospital.website)
               return (
                 <li
                   key={hospital.id}
-                  className="flex flex-col rounded-2xl border border-secondary-200 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary-200 hover:shadow-soft"
+                  className="flex flex-col rounded-xl border border-secondary-200 bg-white p-6 transition-colors duration-150 hover:border-secondary-300"
                 >
-                  <div className="flex items-start gap-4">
-                    <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-pink-500 text-white shadow-md">
-                      <Hospital className="h-6 w-6" aria-hidden="true" />
+                  <div className="flex items-start gap-3.5">
+                    <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-700">
+                      <Building2 className="h-5 w-5" aria-hidden="true" />
                     </span>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <h3 className="truncate text-base font-semibold text-secondary-900">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <Link
+                          href={`/hospitals/${encodeURIComponent(hospital.id)}`}
+                          className="truncate text-base font-semibold text-secondary-900 transition-colors duration-150 hover:text-primary-700"
+                        >
                           {hospital.name}
-                        </h3>
+                        </Link>
                         {hospital.verification_status === 'verified' && (
                           <span
-                            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-medium text-green-700"
+                            className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-primary-700"
                             title="Verified by MyDoctor"
                           >
-                            <BadgeCheck className="h-3 w-3" aria-hidden="true" />
+                            <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
                             Verified
                           </span>
                         )}
                       </div>
                       <p className="mt-1 flex items-start gap-1.5 text-sm text-secondary-500">
-                        <MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                        {hospital.address}
+                        <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-secondary-400" aria-hidden="true" />
+                        <span>{hospital.address}</span>
                       </p>
                     </div>
                   </div>
 
-                  <div className="mt-4 flex flex-wrap gap-2 text-xs text-secondary-600">
+                  {/* Unboxed inline metadata */}
+                  <div className="mb-5 mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-secondary-600">
                     {typeof hospital.doctorCount === 'number' && (
-                      <span className="inline-flex items-center gap-1.5 rounded-lg bg-secondary-100 px-2.5 py-1.5">
-                        <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                        {hospital.doctorCount} {hospital.doctorCount === 1 ? 'doctor' : 'doctors'}
+                      <span className="tabular-nums">
+                        {hospital.doctorCount.toLocaleString('en-IN')}{' '}
+                        {hospital.doctorCount === 1 ? 'doctor' : 'doctors'}
                       </span>
                     )}
                     {hospital.phone && (
-                      <a
-                        href={`tel:${hospital.phone}`}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-secondary-100 px-2.5 py-1.5 transition-colors hover:bg-primary-50 hover:text-primary-700"
-                      >
-                        <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-                        {hospital.phone}
-                      </a>
+                      <>
+                        {typeof hospital.doctorCount === 'number' && (
+                          <span className="text-secondary-300" aria-hidden="true">·</span>
+                        )}
+                        <a
+                          href={`tel:${hospital.phone}`}
+                          className="tabular-nums transition-colors duration-150 hover:text-primary-700 hover:underline underline-offset-2"
+                        >
+                          {hospital.phone}
+                        </a>
+                      </>
                     )}
-                    {hospital.website && (
-                      <a
-                        href={hospital.website}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-secondary-100 px-2.5 py-1.5 transition-colors hover:bg-primary-50 hover:text-primary-700"
-                      >
-                        <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-                        Website
-                      </a>
+                    {website && (
+                      <>
+                        <span className="text-secondary-300" aria-hidden="true">·</span>
+                        <a
+                          href={website}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="transition-colors duration-150 hover:text-primary-700 hover:underline underline-offset-2"
+                        >
+                          Website
+                        </a>
+                      </>
                     )}
                   </div>
 
-                  <div className="mt-5 flex flex-wrap gap-2 border-t border-secondary-100 pt-4">
+                  <div className="mt-auto flex flex-wrap items-center gap-4 border-t border-secondary-100 pt-4 text-sm font-medium">
                     <Link
                       href={`/doctors?hospital_id=${encodeURIComponent(hospital.id)}`}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-secondary-300 px-3 py-2 text-sm font-medium text-secondary-700 transition-colors hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700"
+                      className="inline-flex items-center gap-1.5 text-primary-700 transition-colors duration-150 hover:text-primary-800"
                     >
-                      <Users className="h-4 w-4" aria-hidden="true" />
                       Doctors here
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </Link>
                     {directions && (
                       <a
                         href={directions}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-secondary-300 px-3 py-2 text-sm font-medium text-secondary-700 transition-colors hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700"
+                        className="inline-flex items-center gap-1.5 text-secondary-600 transition-colors duration-150 hover:text-secondary-900"
                       >
-                        <Navigation className="h-4 w-4" aria-hidden="true" />
+                        <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
                         Directions
                       </a>
                     )}

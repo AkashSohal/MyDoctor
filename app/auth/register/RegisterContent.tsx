@@ -7,12 +7,11 @@ import { useForm } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
-import { Separator } from '@/components/ui/separator'
+import { EditorialImage } from '@/components/common/EditorialImage'
 import { useAuth } from '@/lib/hooks/useAuth'
 import { describeAuthError } from '@/lib/auth-errors'
-import { Mail, Lock, User, Phone, Eye, EyeOff, AlertCircle, Stethoscope, Building2 } from 'lucide-react'
+import { Mail, Lock, User, Phone, Eye, EyeOff, AlertCircle, Check } from 'lucide-react'
 
 type RegisterForm = {
   fullName: string
@@ -24,6 +23,18 @@ type RegisterForm = {
   terms: boolean
 }
 
+const patientNotes = [
+  'Book appointments from live, published clinic schedules',
+  'Read and download private medical reports shared by your doctor',
+  'Save emergency contacts and generate a scannable Medical ID',
+]
+
+const doctorNotes = [
+  'Submit registration details for transparent profile verification',
+  'Manage clinic affiliations, weekly slots, and appointment requests',
+  'Issue structured medical reports and attach PDFs or scans directly to patients',
+]
+
 export function RegisterContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -33,10 +44,16 @@ export function RegisterContent() {
   const [loading, setLoading] = React.useState(false)
   const [showPassword, setShowPassword] = React.useState(false)
 
-  const role = (searchParams.get('role') as 'patient' | 'doctor') || 'patient'
+  const initialRole: 'patient' | 'doctor' =
+    searchParams.get('role') === 'doctor' ? 'doctor' : 'patient'
 
-  const { register, handleSubmit, watch, formState: { errors } } = useForm<RegisterForm>({
-    defaultValues: { role, terms: false },
+  const {
+    register,
+    handleSubmit,
+    watch,
+    formState: { errors },
+  } = useForm<RegisterForm>({
+    defaultValues: { role: initialRole, terms: false },
   })
 
   const password = watch('password')
@@ -93,208 +110,271 @@ export function RegisterContent() {
     } catch (err) {
       setError(describeAuthError(err, 'Unable to create your account. Please try again.'))
     } finally {
-      // Never stay stuck on "Loading..." if the request failed.
       if (!redirectPending) setLoading(false)
     }
   }
 
+  const notes = selectedRole === 'doctor' ? doctorNotes : patientNotes
+
   return (
-    <div className="min-h-screen bg-secondary-50 flex items-center justify-center py-12 px-4">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2 mb-6">
-            <div className="w-12 h-12 rounded-xl bg-primary-600 flex items-center justify-center">
-              <svg className="h-7 w-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-              </svg>
+    <div className="grid min-h-[calc(100vh-4rem)] lg:grid-cols-12">
+      {/* Left: Registration form */}
+      <div className="flex items-center justify-center bg-white px-5 py-10 sm:px-10 lg:col-span-6 lg:px-14">
+        <div className="w-full max-w-md">
+          <div className="mb-7">
+            <p className="eyebrow">
+              {selectedRole === 'doctor' ? 'Doctor registration' : 'Patient registration'}
+            </p>
+            <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-secondary-900 sm:text-4xl">
+              Create your account
+            </h1>
+            <p className="mt-2 text-sm text-secondary-600">
+              {selectedRole === 'doctor'
+                ? 'Set up your physician profile and submit credentials for verification.'
+                : 'Free for patients — book visits and view medical reports in one place.'}
+            </p>
+          </div>
+
+          {error && (
+            <div
+              role="alert"
+              className="mb-5 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{error}</span>
             </div>
-            <span className="text-2xl font-bold text-secondary-900">MyDoctor</span>
-          </Link>
-          <h1 className="text-2xl font-bold text-secondary-900">Create your account</h1>
-          <p className="text-secondary-500 mt-2">Join MyDoctor as a {selectedRole === 'doctor' ? 'doctor' : 'patient'}</p>
-        </div>
+          )}
 
-        <Card>
-          <CardHeader className="text-center">
-            <CardTitle>Sign Up</CardTitle>
-            <CardDescription>Enter your details to create an account</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {error && (
-              <div role="alert" className="flex items-center gap-2 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
-                <AlertCircle className="h-4 w-4 flex-shrink-0" />
-                {error}
-              </div>
-            )}
+          {warning && (
+            <div
+              role="status"
+              className="mb-5 flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm text-amber-800"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{warning}</span>
+            </div>
+          )}
 
-            {warning && (
-              <div role="status" className="flex items-center gap-2 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 text-sm">
-                <AlertCircle className="h-4 w-4 flex-shrink-0" />
-                {warning}
-              </div>
-            )}
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <div>
+              <Label htmlFor="role" className="mb-1.5 block text-sm font-medium text-secondary-700">
+                Account type
+              </Label>
+              <Select id="role" className="h-11" {...register('role')}>
+                <option value="patient">Patient — book appointments &amp; view reports</option>
+                <option value="doctor">Doctor — manage clinic &amp; share reports</option>
+              </Select>
+            </div>
 
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <div>
+              <Label htmlFor="fullName" className="mb-1.5 block text-sm font-medium text-secondary-700">
+                Full name
+              </Label>
+              <Input
+                id="fullName"
+                type="text"
+                placeholder={selectedRole === 'doctor' ? 'Dr. Priya Sharma' : 'Ananya Kulkarni'}
+                autoComplete="name"
+                leftIcon={<User className="h-4 w-4" aria-hidden="true" />}
+                error={errors.fullName?.message}
+                className="h-11"
+                {...register('fullName', {
+                  required: 'Full name is required',
+                  minLength: { value: 2, message: 'Name must be at least 2 characters' },
+                })}
+              />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <Label htmlFor="fullName">Full Name</Label>
-                <Input
-                  id="fullName"
-                  type="text"
-                  placeholder="John Doe"
-                  error={errors.fullName?.message}
-                  {...register('fullName', {
-                    required: 'Full name is required',
-                    minLength: { value: 2, message: 'Name must be at least 2 characters' },
-                  })}
-                  leftIcon={<User className="h-5 w-5" />}
-                  autoComplete="name"
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email" className="mb-1.5 block text-sm font-medium text-secondary-700">
+                  Email address
+                </Label>
                 <Input
                   id="email"
                   type="email"
                   placeholder="you@example.com"
+                  autoComplete="email"
+                  leftIcon={<Mail className="h-4 w-4" aria-hidden="true" />}
                   error={errors.email?.message}
+                  className="h-11"
                   {...register('email', {
                     required: 'Email is required',
                     pattern: {
                       value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
-                      message: 'Invalid email address',
+                      message: 'Enter a valid email address',
                     },
                   })}
-                  leftIcon={<Mail className="h-5 w-5" />}
-                  autoComplete="email"
                 />
               </div>
 
               <div>
-                <Label htmlFor="phone">Phone Number</Label>
+                <Label htmlFor="phone" className="mb-1.5 block text-sm font-medium text-secondary-700">
+                  Phone number
+                </Label>
                 <Input
                   id="phone"
                   type="tel"
                   placeholder="+91 98765 43210"
+                  autoComplete="tel"
+                  leftIcon={<Phone className="h-4 w-4" aria-hidden="true" />}
                   error={errors.phone?.message}
+                  className="h-11"
                   {...register('phone', {
                     required: 'Phone number is required',
                     validate: (value) => {
                       const digits = value.replace(/\D/g, '')
-                      if (!/^\+?[\d\s().-]+$/.test(value) || digits.length < 7 || digits.length > 15) {
-                        return 'Enter a valid phone number (7-15 digits)'
+                      if (
+                        !/^\+?[\d\s().-]+$/.test(value) ||
+                        digits.length < 7 ||
+                        digits.length > 15
+                      ) {
+                        return 'Enter 7–15 digits'
                       }
                       return true
                     },
                   })}
-                  leftIcon={<Phone className="h-5 w-5" />}
-                  autoComplete="tel"
                 />
               </div>
+            </div>
 
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password" className="mb-1.5 block text-sm font-medium text-secondary-700">
+                  Password
+                </Label>
                 <Input
                   id="password"
                   type={showPassword ? 'text' : 'password'}
-                  placeholder="••••••••"
-                  error={errors.password?.message}
-                  {...register('password', {
-                    required: 'Password is required',
-                    minLength: { value: 8, message: 'Password must be at least 8 characters' },
-                  })}
-                  leftIcon={<Lock className="h-5 w-5" />}
+                  placeholder="Min. 8 characters"
+                  autoComplete="new-password"
+                  leftIcon={<Lock className="h-4 w-4" aria-hidden="true" />}
                   rightIcon={
                     <button
                       type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="text-secondary-400 hover:text-secondary-600"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      className="text-secondary-400 transition-colors duration-150 hover:text-secondary-700"
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
-                      {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                      {showPassword ? (
+                        <EyeOff className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                      )}
                     </button>
                   }
-                  autoComplete="new-password"
+                  error={errors.password?.message}
+                  className="h-11"
+                  {...register('password', {
+                    required: 'Password is required',
+                    minLength: { value: 8, message: 'At least 8 characters' },
+                  })}
                 />
               </div>
 
               <div>
-                <Label htmlFor="confirmPassword">Confirm Password</Label>
+                <Label
+                  htmlFor="confirmPassword"
+                  className="mb-1.5 block text-sm font-medium text-secondary-700"
+                >
+                  Confirm password
+                </Label>
                 <Input
                   id="confirmPassword"
                   type={showPassword ? 'text' : 'password'}
-                  placeholder="••••••••"
-                  error={errors.confirmPassword?.message}
-                  {...register('confirmPassword', {
-                    required: 'Please confirm your password',
-                    validate: value => value === password || 'Passwords do not match',
-                  })}
-                  leftIcon={<Lock className="h-5 w-5" />}
+                  placeholder="Re-enter password"
                   autoComplete="new-password"
+                  leftIcon={<Lock className="h-4 w-4" aria-hidden="true" />}
+                  error={errors.confirmPassword?.message}
+                  className="h-11"
+                  {...register('confirmPassword', {
+                    required: 'Please confirm password',
+                    validate: (value) => value === password || 'Passwords do not match',
+                  })}
                 />
               </div>
+            </div>
 
-              <div>
-                <Label>Register as</Label>
-                <Select {...register('role')}>
-                  <option value="patient">Patient — book appointments</option>
-                  <option value="doctor">Doctor — join the platform</option>
-                </Select>
-                <p className="text-xs text-secondary-500 mt-1">
-                  {selectedRole === 'doctor' 
-                    ? 'Doctor accounts require verification before going live' 
-                    : 'Find and book appointments with verified doctors'}
-                </p>
-              </div>
-
-              <div className="flex items-start gap-2">
+            <div>
+              <label className="flex cursor-pointer items-start gap-2.5 text-sm text-secondary-600">
                 <input
                   type="checkbox"
                   id="terms"
-                  {...register('terms', { required: 'You must accept the terms' })}
-                  className="h-4 w-4 mt-0.5 rounded border-secondary-300 text-primary-600 focus:ring-primary-500"
+                  {...register('terms', { required: 'You must accept the terms to continue' })}
+                  className="mt-0.5 h-4 w-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-600"
                 />
-                <Label htmlFor="terms" className="text-sm text-secondary-600 mt-0.5">
+                <span>
                   I agree to the{' '}
-                  <Link href="/about" className="text-primary-600 hover:underline">Terms of Service</Link>{' '}
+                  <Link
+                    href="/about"
+                    className="font-medium text-primary-700 underline-offset-2 hover:underline"
+                  >
+                    Terms of Service
+                  </Link>{' '}
                   and{' '}
-                  <Link href="/about" className="text-primary-600 hover:underline">Privacy Policy</Link>
-                </Label>
-              </div>
-
-              <Button type="submit" className="w-full" size="lg" loading={loading}>
-                Create Account
-              </Button>
-            </form>
-
-            <Separator>Or continue with</Separator>
-
-            <div className="grid grid-cols-2 gap-3">
-              <Button variant="outline" onClick={() => {}} disabled>
-                <svg className="h-5 w-5 mr-2" viewBox="0 0 24 24">
-                  <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                  <path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                  <path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-                  <path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-                </svg>
-                Google
-              </Button>
-              <Button variant="outline" onClick={() => {}} disabled>
-                <svg className="h-5 w-5 mr-2" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.931.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/>
-                </svg>
-                GitHub
-              </Button>
+                  <Link
+                    href="/about"
+                    className="font-medium text-primary-700 underline-offset-2 hover:underline"
+                  >
+                    Privacy Policy
+                  </Link>
+                  .
+                </span>
+              </label>
+              {errors.terms?.message && (
+                <p role="alert" className="mt-1.5 text-xs font-medium text-red-700">
+                  {errors.terms.message}
+                </p>
+              )}
             </div>
 
-            <p className="text-center text-sm text-secondary-500">
-              Already have an account?{' '}
-              <Link href={`/auth/login?role=${selectedRole}`} className="text-primary-600 hover:text-primary-700 font-medium">
-                Sign in
-              </Link>
+            <Button type="submit" size="lg" className="mt-1 h-11 w-full" loading={loading}>
+              Create account
+            </Button>
+          </form>
+
+          <p className="mt-6 border-t border-secondary-200 pt-5 text-center text-sm text-secondary-600">
+            Already have an account?{' '}
+            <Link
+              href={`/auth/login?role=${selectedRole}`}
+              className="font-semibold text-primary-700 transition-colors duration-150 hover:text-primary-800 hover:underline underline-offset-2"
+            >
+              Sign in
+            </Link>
+          </p>
+        </div>
+      </div>
+
+      {/* Right: Editorial photography panel */}
+      <div className="relative hidden bg-primary-950 lg:col-span-6 lg:block">
+        <EditorialImage
+          src="/images/step_book_visit_1797450687809.jpg"
+          alt="Calm contemporary outpatient clinic corridor bathed in morning daylight"
+          priority
+          fallbackLabel="MyDoctor"
+          className="absolute inset-0 h-full w-full"
+          imgClassName="object-cover object-center"
+        >
+          <div className="absolute inset-0 bg-gradient-to-t from-primary-950/95 via-primary-950/65 to-primary-950/35" />
+          <div className="absolute inset-0 z-10 flex flex-col justify-end p-12 xl:p-16">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary-200">
+              {selectedRole === 'doctor' ? 'For physicians' : 'For patients'}
             </p>
-          </CardContent>
-        </Card>
+            <p className="mt-2 font-display text-3xl font-semibold leading-tight tracking-tight text-white xl:text-4xl">
+              {selectedRole === 'doctor'
+                ? 'A calmer workspace for your practice and patient records.'
+                : 'Trusted clinicians, clear schedules, and private visit reports.'}
+            </p>
+            <ul className="mt-6 space-y-2.5 border-t border-white/15 pt-6">
+              {notes.map((item) => (
+                <li key={item} className="flex items-start gap-2.5 text-sm text-primary-100">
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary-300" aria-hidden="true" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </EditorialImage>
       </div>
     </div>
   )

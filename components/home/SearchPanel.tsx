@@ -113,17 +113,17 @@ export function SearchPanel({ specialties, className }: SearchPanelProps) {
       aria-label="Search for doctors"
       noValidate
     >
-      <div className="rounded-3xl border border-secondary-200/80 bg-white p-4 sm:p-5 shadow-float">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="sm:col-span-2">
+      <div className="rounded-xl border border-secondary-200 bg-secondary-50/90 p-3 sm:p-4">
+        <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1.25fr_1.15fr_0.9fr_auto]">
+          {/* Location */}
+          <div>
             <label
               htmlFor="hero-location"
-              className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-secondary-700"
+              className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-secondary-600"
             >
-              <MapPin className="h-4 w-4 text-teal-600" aria-hidden="true" />
               Location
             </label>
-            <div className="flex gap-2">
+            <div className="flex gap-1.5">
               <Input
                 id="hero-location"
                 type="text"
@@ -133,72 +133,63 @@ export function SearchPanel({ specialties, className }: SearchPanelProps) {
                   setLocationError(null)
                   if (e.target.value.trim()) setCoordinates(null)
                 }}
-                placeholder="Enter city, area, or PIN code"
+                placeholder="City, area, or PIN code"
                 autoComplete="address-level2"
-                className="h-11"
+                leftIcon={<MapPin className="h-4 w-4 text-secondary-400" aria-hidden="true" />}
+                className="h-11 bg-white"
               />
               <Button
                 type="button"
                 variant="outline"
+                size="icon"
                 onClick={handleUseMyLocation}
                 disabled={geoStatus === 'locating'}
-                className="h-11 shrink-0 gap-1.5"
+                className="h-11 w-11 shrink-0 bg-white text-secondary-700 hover:text-primary-700"
+                title="Use my current location"
                 aria-label="Use my current location"
               >
                 {geoStatus === 'locating' ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 ) : (
-                  <Crosshair className="h-4 w-4" />
+                  <Crosshair className="h-4 w-4" aria-hidden="true" />
                 )}
-                <span className="hidden sm:inline">My Location</span>
               </Button>
             </div>
-            {geoMessage && (
-              <p
-                className={`mt-1.5 flex items-center gap-1.5 text-xs ${
-                  geoStatus === 'granted' ? 'text-teal-700' : 'text-amber-700'
-                }`}
-                role="status"
-              >
-                {geoStatus !== 'granted' && <AlertCircle className="h-3.5 w-3.5 shrink-0" />}
-                {geoMessage}
-              </p>
-            )}
-            {locationError && (
-              <p className="mt-1.5 flex items-center gap-1.5 text-xs text-red-600" role="alert">
-                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                {locationError}
-              </p>
-            )}
           </div>
 
+          {/* Doctor or keyword */}
           <div>
             <label
               htmlFor="hero-doctor-search"
-              className="mb-1.5 block text-sm font-medium text-secondary-700"
+              className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-secondary-600"
             >
-              Doctor or specialty
+              Doctor or qualification
             </label>
             <Input
               id="hero-doctor-search"
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Doctor name, MBBS, or specialty"
+              placeholder="Name, MBBS, or clinic"
               autoComplete="off"
-              className="h-11"
+              leftIcon={<Search className="h-4 w-4 text-secondary-400" aria-hidden="true" />}
+              className="h-11 bg-white"
             />
           </div>
 
+          {/* Specialty */}
           <div>
-            <label htmlFor="hero-specialty" className="mb-1.5 block text-sm font-medium text-secondary-700">
+            <label
+              htmlFor="hero-specialty"
+              className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-secondary-600"
+            >
               Specialty
             </label>
             <Select
               id="hero-specialty"
               value={specialty}
               onChange={(e) => setSpecialty(e.target.value)}
-              className="h-11"
+              className="h-11 bg-white"
               aria-label="Select a specialty"
             >
               <option value="">All specialties</option>
@@ -209,17 +200,42 @@ export function SearchPanel({ specialties, className }: SearchPanelProps) {
               ))}
             </Select>
           </div>
+
+          {/* Submit */}
+          <Button
+            type="submit"
+            size="lg"
+            loading={submitting}
+            className="h-11 w-full px-6 sm:col-span-2 lg:col-span-1 lg:w-auto"
+          >
+            {!submitting && <Search className="h-4 w-4" aria-hidden="true" />}
+            Search Doctors
+          </Button>
         </div>
 
-        <Button
-          type="submit"
-          size="lg"
-          loading={submitting}
-          className="mt-4 w-full gap-2 bg-gradient-to-r from-primary-600 to-teal-600 text-base font-semibold hover:from-primary-700 hover:to-teal-700"
-        >
-          {!submitting && <Search className="h-5 w-5" />}
-          Search Doctors
-        </Button>
+        {(geoMessage || locationError) && (
+          <div className="mt-2.5 space-y-1">
+            {geoMessage && (
+              <p
+                className={`flex items-center gap-1.5 text-xs font-medium ${
+                  geoStatus === 'granted' ? 'text-primary-700' : 'text-amber-700'
+                }`}
+                role="status"
+              >
+                {geoStatus !== 'granted' && (
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                )}
+                {geoMessage}
+              </p>
+            )}
+            {locationError && (
+              <p className="flex items-center gap-1.5 text-xs font-medium text-red-700" role="alert">
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {locationError}
+              </p>
+            )}
+          </div>
+        )}
       </div>
     </form>
   )

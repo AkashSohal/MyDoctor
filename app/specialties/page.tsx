@@ -2,16 +2,15 @@ import { Metadata } from 'next'
 import Link from 'next/link'
 import { unstable_cache } from 'next/cache'
 import { createPublicClient } from '@/utils/supabase/public'
-import { Card, CardContent } from '@/components/ui/card'
-import { Stethoscope, Heart, Users, ArrowRight } from 'lucide-react'
-import { SPECIALTIES } from '@/lib/constants'
+import { Button } from '@/components/ui/button'
+import { HOMEPAGE_SPECIALTIES } from '@/components/home/specialtyCards'
+import { Stethoscope, ArrowRight } from 'lucide-react'
 
 export const metadata: Metadata = {
   title: 'Medical Specialties | MyDoctor',
   description: 'Browse all medical specialties and find verified specialists near you.',
 }
 
-// Specialty catalog changes rarely — cache aggressively.
 export const revalidate = 300
 
 const getSpecialtiesWithCounts = unstable_cache(
@@ -35,76 +34,114 @@ const getSpecialtiesWithCounts = unstable_cache(
 
 export default async function SpecialtiesPage() {
   const specialtiesWithCounts = await getSpecialtiesWithCounts()
+  const hasLiveSpecialties = Array.isArray(specialtiesWithCounts) && specialtiesWithCounts.length > 0
 
   return (
     <div className="min-h-screen bg-secondary-50">
-      <div className="bg-white border-b border-secondary-200">
-        <div className="container py-12">
-          <h1 className="text-3xl sm:text-4xl font-bold text-secondary-900 mb-4">Medical Specialties</h1>
-          <p className="text-lg text-secondary-600 max-w-2xl">
-            Find verified specialists across all major medical fields. Each doctor is verified for qualifications and registration.
+      <section className="border-b border-secondary-200 bg-white">
+        <div className="container py-12 sm:py-14">
+          <p className="eyebrow">Directory</p>
+          <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-secondary-900 sm:text-4xl lg:text-5xl">
+            Medical specialties
+          </h1>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-secondary-600 sm:text-base">
+            Explore specialists across major fields of care. Every verified profile displays
+            reviewed registration details, qualifications, fees, and published clinic hours.
           </p>
         </div>
-      </div>
+      </section>
 
-      <div className="container py-12">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {(specialtiesWithCounts || []).map((specialty) => {
-            const doctorCount = specialty.doctors?.[0]?.count || 0
-            return (
-              <Link
-                key={specialty.id}
-                href={`/doctors?specialty=${specialty.id}`}
-                className="group"
-              >
-                <Card className="h-full hover:shadow-soft transition-shadow border-secondary-200 group-hover:border-primary-300">
-                  <CardContent className="p-6">
-                    <div className="flex items-start gap-4">
-                      <div className="w-14 h-14 rounded-xl bg-primary-100 flex items-center justify-center text-primary-600 group-hover:bg-primary-600 group-hover:text-white transition-colors flex-shrink-0">
-                        <Stethoscope className="h-7 w-7" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold text-secondary-900 group-hover:text-primary-600 transition-colors truncate">
-                          {specialty.name}
-                        </h3>
-                        <p className="text-sm text-secondary-500 mt-1 line-clamp-2">
-                          {specialty.description || 'Medical specialist'}
-                        </p>
-                        <div className="flex items-center gap-3 mt-3 text-sm text-secondary-500">
-                          <span className="flex items-center gap-1">
-                            <Users className="h-4 w-4" />
-                            {doctorCount} doctors
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="mt-4 flex items-center justify-between">
-                      <span className="text-primary-600 font-medium text-sm group-hover:underline">
-                        View doctors
+      <section className="container py-10 sm:py-12">
+        {hasLiveSpecialties ? (
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {specialtiesWithCounts.map((specialty) => {
+              const doctorCount = specialty.doctors?.[0]?.count || 0
+              return (
+                <li key={specialty.id}>
+                  <Link
+                    href={`/doctors?specialty=${encodeURIComponent(specialty.id)}`}
+                    className="group flex h-full flex-col rounded-xl border border-secondary-200 bg-white p-5 transition-colors duration-150 hover:border-primary-300 hover:bg-primary-50/30"
+                  >
+                    <div className="mb-4 flex items-start gap-3.5">
+                      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-700 transition-colors duration-150 group-hover:bg-primary-600 group-hover:text-white">
+                        <Stethoscope className="h-5 w-5" aria-hidden="true" />
                       </span>
-                      <ArrowRight className="h-4 w-4 text-primary-600 group-hover:translate-x-1 transition-transform" />
+                      <div className="min-w-0 flex-1">
+                        <h2 className="truncate text-base font-semibold text-secondary-900 transition-colors duration-150 group-hover:text-primary-800">
+                          {specialty.name}
+                        </h2>
+                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-secondary-500">
+                          {specialty.description || 'Verified medical specialist'}
+                        </p>
+                      </div>
                     </div>
-                  </CardContent>
-                </Card>
-              </Link>
-            )
-          })}
-        </div>
+                    <div className="mt-auto flex items-center justify-between border-t border-secondary-100 pt-3.5 text-xs">
+                      <span className="tabular-nums text-secondary-500">
+                        {doctorCount.toLocaleString('en-IN')}{' '}
+                        {doctorCount === 1 ? 'doctor' : 'doctors'}
+                      </span>
+                      <span className="inline-flex items-center gap-1 font-semibold text-primary-700">
+                        View
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </span>
+                    </div>
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        ) : (
+          <>
+            <p className="mb-6 text-sm text-secondary-600">
+              Showing standard medical specialties. Live doctor counts update automatically as
+              verified physicians and clinics join the directory.
+            </p>
+            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {HOMEPAGE_SPECIALTIES.map((item) => (
+                <li key={item.key}>
+                  <Link
+                    href={`/doctors?q=${encodeURIComponent(item.searchQuery || item.name)}`}
+                    className="group flex h-full items-center justify-between gap-3 rounded-xl border border-secondary-200 bg-white p-5 transition-colors duration-150 hover:border-primary-300 hover:bg-primary-50/30"
+                  >
+                    <div className="flex min-w-0 items-center gap-3.5">
+                      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-700 transition-colors duration-150 group-hover:bg-primary-600 group-hover:text-white">
+                        <item.icon className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <span className="truncate text-sm font-semibold text-secondary-900 group-hover:text-primary-800">
+                        {item.name}
+                      </span>
+                    </div>
+                    <ArrowRight
+                      className="h-4 w-4 shrink-0 text-secondary-400 transition-colors duration-150 group-hover:text-primary-700"
+                      aria-hidden="true"
+                    />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
 
-        <div className="mt-12 text-center">
-          <Card className="bg-primary-50 border-primary-200 max-w-2xl mx-auto">
-            <CardContent className="p-8">
-              <h2 className="text-2xl font-bold text-primary-900 mb-2">Can&apos;t find your specialty?</h2>
-              <p className="text-primary-700 mb-4">We&apos;re constantly adding new specialties. Contact us if you need a specific type of specialist.</p>
-              <Link href="/contact">
-                <button className="px-4 py-2 bg-primary-600 text-white rounded-xl hover:bg-primary-700 transition-colors">
-                  Contact Us
-                </button>
-              </Link>
-            </CardContent>
-          </Card>
+        <div className="mt-12 rounded-xl border border-secondary-200 bg-white p-6 sm:flex sm:items-center sm:justify-between sm:gap-8 sm:p-8">
+          <div className="max-w-xl">
+            <h2 className="font-display text-2xl font-semibold text-secondary-900">
+              Looking for a specific sub-specialty?
+            </h2>
+            <p className="mt-1.5 text-sm leading-relaxed text-secondary-600">
+              Search directly by qualification, symptom, or doctor name, or learn more about how
+              MyDoctor curates verified clinical profiles.
+            </p>
+          </div>
+          <div className="mt-5 flex flex-wrap gap-3 sm:mt-0 sm:shrink-0">
+            <Button asChild>
+              <Link href="/doctors">Search directory</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/about">About MyDoctor</Link>
+            </Button>
+          </div>
         </div>
-      </div>
+      </section>
     </div>
   )
 }

@@ -83,19 +83,20 @@ export function PatientReportsSection({
   return (
     <div className="space-y-5">
       {/* Section Header */}
-      <Card className="overflow-hidden border-0 shadow-card">
-        <div className="h-1 bg-gradient-to-r from-sky-500 to-blue-600" />
+      <Card>
         <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div>
-            <h2 className="text-xl font-semibold text-secondary-900">My Medical Reports</h2>
+            <h2 className="font-display text-2xl font-semibold tracking-tight text-secondary-900">
+              My Medical Reports
+            </h2>
             <p className="mt-1 text-sm text-secondary-500">
               View, print, and download consultation reports, prescriptions, and files shared by your doctors.
             </p>
           </div>
-          <div className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-medium text-teal-800">
-            <ShieldCheck className="h-4 w-4 text-teal-600" />
-            Only visible to you and your doctor
-          </div>
+          <p className="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-primary-700">
+            <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+            Private to you and your doctor
+          </p>
         </CardContent>
       </Card>
 

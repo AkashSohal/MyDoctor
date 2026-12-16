@@ -1,31 +1,28 @@
 import Link from 'next/link'
-import { Search, Scale, CalendarCheck, ArrowRight } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 
 const steps = [
   {
     step: '01',
-    icon: Search,
-    title: 'Search',
+    title: 'Search nearby',
     description:
-      'Enter a location, specialty, or doctor name. Use My Location to sort by distance from where you are.',
+      'Enter a city, PIN code, specialty, or doctor name. Optionally share your location to sort clinics by actual distance.',
     href: '/doctors',
     hrefLabel: 'Start searching',
   },
   {
     step: '02',
-    icon: Scale,
-    title: 'Compare',
+    title: 'Compare clearly',
     description:
-      'Open profiles to check verified registration, qualifications, experience, fees, hospitals, and schedules side by side.',
+      'Inspect medical registration, qualifications, experience, consultation fees, affiliated hospitals, and open slots side by side.',
     href: '/specialties',
-    hrefLabel: 'Compare specialties',
+    hrefLabel: 'Browse specialties',
   },
   {
     step: '03',
-    icon: CalendarCheck,
-    title: 'Book',
+    title: 'Book & receive reports',
     description:
-      'Pick an available date and time, sign in, and send your appointment request. You will see the real booking status.',
+      'Choose an open time slot, track your appointment status, and review any private medical report your doctor shares after the visit.',
     href: '/how-it-works',
     hrefLabel: 'See the full flow',
   },
@@ -33,42 +30,37 @@ const steps = [
 
 export function HowItWorksSection() {
   return (
-    <section className="section bg-white">
+    <section className="section border-y border-secondary-200 bg-white">
       <div className="container">
-        <div className="mb-12 text-center">
-          <div className="inline-flex items-center gap-2 rounded-full bg-primary-100 px-4 py-2 text-sm font-medium text-primary-700">
-            Simple process
-          </div>
-          <h2 className="mt-3 text-3xl font-bold tracking-tight text-secondary-900 sm:text-4xl">
+        <div className="mb-12 max-w-2xl">
+          <p className="eyebrow">Simple process</p>
+          <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-secondary-900 sm:text-4xl">
             How it works
           </h2>
-          <p className="mx-auto mt-3 max-w-2xl text-secondary-600">
-            Three steps from search to a confirmed appointment.
+          <p className="mt-2.5 text-sm leading-relaxed text-secondary-600 sm:text-base">
+            Three straightforward steps from finding the right clinician to reviewing your visit
+            record.
           </p>
         </div>
 
-        <ol className="grid gap-6 md:grid-cols-3">
+        <ol className="grid gap-8 md:grid-cols-3 md:gap-10">
           {steps.map((item) => (
             <li
               key={item.step}
-              className="relative rounded-2xl border border-secondary-200 bg-white p-7 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-soft"
+              className="flex flex-col border-t-2 border-secondary-200 pt-6 first:border-primary-600"
             >
-              <span
-                className="pointer-events-none absolute right-5 top-4 text-6xl font-bold text-secondary-100"
-                aria-hidden="true"
-              >
-                {item.step}
+              <span className="font-mono text-xs font-medium tracking-wider text-primary-700">
+                STEP {item.step}
               </span>
-              <span className="relative inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-500 to-teal-500 text-white shadow-md">
-                <item.icon className="h-7 w-7" aria-hidden="true" />
-              </span>
-              <h3 className="relative mt-5 text-xl font-semibold text-secondary-900">{item.title}</h3>
-              <p className="relative mt-2 text-sm leading-relaxed text-secondary-600">
+              <h3 className="mt-3 font-display text-2xl font-semibold tracking-tight text-secondary-900">
+                {item.title}
+              </h3>
+              <p className="mt-2.5 flex-1 text-sm leading-relaxed text-secondary-600">
                 {item.description}
               </p>
               <Link
                 href={item.href}
-                className="relative mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary-600 transition-colors hover:text-primary-700"
+                className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-primary-700 transition-colors duration-150 hover:text-primary-800"
               >
                 {item.hrefLabel}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />

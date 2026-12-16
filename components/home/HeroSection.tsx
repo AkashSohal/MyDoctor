@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { SearchPanel, SearchPanelSpecialty } from './SearchPanel'
 import { DoctorVisual, FeaturedDoctor } from './DoctorVisual'
-import { Stethoscope, Compass, ShieldCheck, GraduationCap } from 'lucide-react'
+import { ArrowRight, ShieldCheck } from 'lucide-react'
 
 interface HeroSectionProps {
   specialties: SearchPanelSpecialty[]
@@ -18,84 +18,71 @@ export function HeroSection({ specialties, featuredDoctor }: HeroSectionProps) {
     if (input) {
       input.scrollIntoView({ behavior: 'smooth', block: 'center' })
       if (input instanceof HTMLInputElement) {
-        window.setTimeout(() => input.focus({ preventScroll: true }), 350)
+        window.setTimeout(() => input.focus({ preventScroll: true }), 280)
       }
     }
   }, [])
 
   return (
-    <section className="relative overflow-hidden bg-gradient-to-br from-sky-50 via-white to-teal-50">
-      <div className="hero-shape hero-shape-1" aria-hidden="true" />
-      <div className="hero-shape hero-shape-2" aria-hidden="true" />
-      <div className="absolute inset-0 bg-grid opacity-60" aria-hidden="true" />
+    <section className="border-b border-secondary-200 bg-white">
+      <div className="container pb-10 pt-8 sm:pb-12 sm:pt-10 lg:pb-14 lg:pt-12">
+        <div className="grid items-stretch gap-8 lg:grid-cols-12 lg:gap-12">
+          {/* Left editorial column */}
+          <div className="flex flex-col justify-center lg:col-span-7 lg:py-3">
+            <p className="text-xs font-medium tracking-wide text-secondary-500">
+              <span className="font-semibold text-primary-700">
+                Guru Nanak Dev Engineering College, Bidar
+              </span>
+              <span className="mx-2 text-secondary-300" aria-hidden="true">·</span>
+              <span>Dept. of Computer Science &amp; Engineering</span>
+            </p>
 
-      <div className="container relative z-10 py-12 sm:py-16 lg:py-20">
-        <div className="mb-10 flex justify-center">
-          <div className="inline-flex flex-col items-center gap-2 rounded-2xl border border-primary-200/70 bg-white/80 px-5 py-4 text-center shadow-soft backdrop-blur sm:flex-row sm:gap-4 sm:px-6 sm:text-left">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary-500 to-teal-500 text-white shadow-md">
-              <GraduationCap className="h-6 w-6" aria-hidden="true" />
-            </div>
-            <div>
-              <p className="text-sm font-semibold leading-snug text-secondary-900 sm:text-base">
-                Guru Nanak Dev Engineering College, Bidar, Karnataka
-              </p>
-              <p className="text-xs font-medium text-primary-700 sm:text-sm">
-                Department of Computer Science and Engineering
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-12">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-primary-200/70 bg-white/80 px-4 py-2 text-sm font-medium text-primary-700 shadow-soft backdrop-blur">
-              <ShieldCheck className="h-4 w-4 text-primary-600" aria-hidden="true" />
-              Verified registration details on every profile
-            </div>
-
-            <h1 className="mt-6 text-4xl font-bold leading-tight tracking-tight text-secondary-900 sm:text-5xl lg:text-6xl">
-              Find the Right Doctor,{' '}
-              <span className="text-gradient">Right Near You.</span>
+            <h1 className="mt-4 font-display text-[2.45rem] font-semibold leading-[1.06] tracking-[-0.02em] text-secondary-900 sm:text-[3.15rem] lg:text-[3.75rem]">
+              Find the right doctor,{' '}
+              <span className="font-normal italic text-primary-700">right near you.</span>
             </h1>
 
             <p className="mt-5 max-w-xl text-base leading-relaxed text-secondary-600 sm:text-lg">
-              Discover trusted doctors and specialists near you, explore their qualifications and
-              availability, and book your medical appointment with confidence.
+              Discover verified physicians and specialists, compare qualifications, fees, and
+              published schedules side by side, and view your medical reports privately after
+              every visit.
             </p>
 
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-              <Button
-                size="xl"
-                onClick={focusSearch}
-                className="gap-2 bg-gradient-to-r from-primary-600 to-teal-600 font-semibold hover:from-primary-700 hover:to-teal-700"
-              >
-                <Stethoscope className="h-5 w-5" aria-hidden="true" />
+            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
+              <Button size="lg" onClick={focusSearch} className="h-11 px-6">
                 Find a Doctor
               </Button>
-              <Button
-                size="xl"
-                variant="outline"
-                asChild
-                className="gap-2 border-secondary-300 font-semibold"
+              <Link
+                href="/specialties"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-secondary-800 transition-colors duration-150 hover:text-primary-700"
               >
-                <Link href="/specialties">
-                  <Compass className="h-5 w-5 text-teal-600" aria-hidden="true" />
-                  Explore Specialists
-                </Link>
-              </Button>
+                Explore specialties
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
             </div>
 
-            <SearchPanel specialties={specialties} className="mt-8" />
+            <div className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-secondary-200 pt-5 text-xs font-medium text-secondary-600">
+              <span className="inline-flex items-center gap-1.5 text-secondary-800">
+                <ShieldCheck className="h-4 w-4 text-primary-700" aria-hidden="true" />
+                Verified medical registration
+              </span>
+              <span className="text-secondary-300" aria-hidden="true">·</span>
+              <span>Upfront consultation fees</span>
+              <span className="text-secondary-300" aria-hidden="true">·</span>
+              <span>Real patient reviews</span>
+              <span className="text-secondary-300" aria-hidden="true">·</span>
+              <span>Private doctor reports</span>
+            </div>
           </div>
 
-          <div className="hidden lg:block">
+          {/* Right photography column */}
+          <div className="lg:col-span-5">
             <DoctorVisual doctor={featuredDoctor} />
           </div>
         </div>
 
-        <div className="mt-10 lg:hidden">
-          <DoctorVisual doctor={featuredDoctor} />
-        </div>
+        {/* Unified horizontal search bar */}
+        <SearchPanel specialties={specialties} className="mt-8 lg:mt-10" />
       </div>
     </section>
   )

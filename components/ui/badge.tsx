@@ -9,18 +9,18 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 }
 
 const badgeVariants = {
-  default: 'bg-primary-100 text-primary-700',
-  success: 'bg-green-100 text-green-700',
-  warning: 'bg-amber-100 text-amber-700',
-  danger: 'bg-red-100 text-red-700',
-  info: 'bg-blue-100 text-blue-700',
-  outline: 'border border-secondary-300 text-secondary-700 bg-transparent',
+  default: 'bg-primary-50 text-primary-800 border border-primary-200/80',
+  success: 'bg-emerald-50 text-emerald-800 border border-emerald-200/80',
+  warning: 'bg-amber-50 text-amber-800 border border-amber-200/80',
+  danger: 'bg-red-50 text-red-800 border border-red-200/80',
+  info: 'bg-sky-50 text-sky-800 border border-sky-200/80',
+  outline: 'border border-secondary-300 text-secondary-700 bg-white',
 }
 
 const sizeVariants = {
-  sm: 'px-2 py-0.5 text-xs',
-  md: 'px-2.5 py-1 text-xs',
-  lg: 'px-3 py-1 text-sm',
+  sm: 'px-1.5 py-0.5 text-[11px]',
+  md: 'px-2 py-0.5 text-xs',
+  lg: 'px-2.5 py-1 text-xs',
 }
 
 const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
@@ -28,7 +28,7 @@ const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
     <span
       ref={ref}
       className={cn(
-        'inline-flex items-center rounded-full font-medium',
+        'inline-flex items-center gap-1 rounded-md font-medium leading-tight whitespace-nowrap',
         badgeVariants[variant],
         sizeVariants[size],
         className

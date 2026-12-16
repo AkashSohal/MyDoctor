@@ -11,14 +11,7 @@ import { Select } from '@/components/ui/select'
 import { Doctor } from '@/lib/types'
 import { DISTANCE_FILTERS } from '@/lib/constants'
 import { useDoctorCompare, toCompareDoctor } from '@/lib/hooks/useDoctorCompare'
-import {
-  ArrowRight,
-  Crosshair,
-  RotateCcw,
-  ListFilter,
-  Stethoscope,
-  CalendarCheck,
-} from 'lucide-react'
+import { ArrowRight, Crosshair, RotateCcw, Stethoscope } from 'lucide-react'
 
 interface NearbyDoctorsSpecialty {
   id: string
@@ -151,52 +144,31 @@ export function NearbyDoctors({ specialties }: NearbyDoctorsProps) {
     filters.availableToday
 
   return (
-    <section className="section bg-white">
+    <section className="section border-y border-secondary-200 bg-white">
       <div className="container">
         <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full bg-primary-100 px-4 py-2 text-sm font-medium text-primary-700">
-              <Stethoscope className="h-4 w-4" aria-hidden="true" />
-              Doctors
-            </div>
-            <h2 className="mt-3 text-3xl font-bold tracking-tight text-secondary-900 sm:text-4xl">
-              Find Trusted Doctors Near You.
+          <div className="max-w-2xl">
+            <p className="eyebrow">Directory</p>
+            <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-secondary-900 sm:text-4xl">
+              Find trusted doctors near you
             </h2>
-            <p className="mt-2 max-w-2xl text-secondary-600">
-              Live profiles from the MyDoctor directory, with verified registration details,
-              qualifications, fees, and published schedules.
+            <p className="mt-2.5 text-sm leading-relaxed text-secondary-600 sm:text-base">
+              Live profiles from the MyDoctor directory with reviewed registration details,
+              qualifications, consultation fees, and published schedules.
             </p>
           </div>
           <Link
             href="/doctors"
-            className="inline-flex shrink-0 items-center gap-2 font-medium text-primary-600 transition-colors hover:text-primary-700"
+            className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-primary-700 transition-colors duration-150 hover:text-primary-800"
           >
             View all doctors
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
 
-        <div className="mb-6 rounded-2xl border border-secondary-200 bg-secondary-50/60 p-4">
-          <div className="flex items-center justify-between gap-3">
-            <p className="flex items-center gap-2 text-sm font-medium text-secondary-700">
-              <ListFilter className="h-4 w-4 text-primary-600" aria-hidden="true" />
-              Filter results
-            </p>
-            {hasActiveFilters && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setFilters(EMPTY_FILTERS)}
-                className="gap-1.5 text-secondary-600"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Reset
-              </Button>
-            )}
-          </div>
-
-          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Clean inline filter toolbar */}
+        <div className="mb-6 border-y border-secondary-200 py-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Select
               aria-label="Filter by specialty"
               value={filters.specialty}
@@ -249,34 +221,45 @@ export function NearbyDoctors({ specialties }: NearbyDoctorsProps) {
             </Select>
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center gap-4">
-            <label className="flex cursor-pointer items-center gap-2 text-sm text-secondary-700">
-              <input
-                type="checkbox"
-                checked={filters.availableToday}
-                onChange={(e) =>
-                  setFilters((prev) => ({ ...prev, availableToday: e.target.checked }))
-                }
-                className="h-4 w-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-500"
-              />
-              Available today
-            </label>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-4">
+              <label className="flex cursor-pointer items-center gap-2 text-sm text-secondary-700">
+                <input
+                  type="checkbox"
+                  checked={filters.availableToday}
+                  onChange={(e) =>
+                    setFilters((prev) => ({ ...prev, availableToday: e.target.checked }))
+                  }
+                  className="h-4 w-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-600"
+                />
+                Available today
+              </label>
 
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleUseMyLocation}
-              disabled={locating}
-              className="gap-1.5"
-            >
-              {locating ? (
-                <RotateCcw className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Crosshair className="h-3.5 w-3.5" />
-              )}
-              {coords ? 'Update my location' : 'Use my location'}
-            </Button>
+              <button
+                type="button"
+                onClick={handleUseMyLocation}
+                disabled={locating}
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-primary-700 transition-colors duration-150 hover:text-primary-800 disabled:opacity-50"
+              >
+                {locating ? (
+                  <RotateCcw className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Crosshair className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                {coords ? 'Update my location' : 'Use my location'}
+              </button>
+            </div>
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={() => setFilters(EMPTY_FILTERS)}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-secondary-600 transition-colors duration-150 hover:text-secondary-900"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                Reset filters
+              </button>
+            )}
           </div>
 
           {locationMessage && (
@@ -302,19 +285,27 @@ export function NearbyDoctors({ specialties }: NearbyDoctorsProps) {
         )}
 
         {!loading && !error && doctors.length === 0 && (
-          <div className="rounded-2xl border border-secondary-200 bg-secondary-50 px-6 py-12 text-center">
-            <CalendarCheck className="mx-auto h-10 w-10 text-secondary-400" aria-hidden="true" />
-            <h3 className="mt-4 text-lg font-semibold text-secondary-900">
-              No doctors match these filters
+          <div className="rounded-xl border border-secondary-200 bg-secondary-50 px-6 py-12 text-center">
+            <span className="mx-auto inline-flex h-11 w-11 items-center justify-center rounded-lg border border-secondary-200 bg-white text-secondary-500">
+              <Stethoscope className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <h3 className="mt-4 font-display text-xl font-semibold text-secondary-900">
+              {hasActiveFilters ? 'No doctors match these filters' : 'No doctor profiles listed yet'}
             </h3>
-            <p className="mt-2 text-secondary-500">
-              Try removing a filter, widening your search, or browse the full directory.
+            <p className="mx-auto mt-2 max-w-md text-sm text-secondary-600">
+              {hasActiveFilters
+                ? 'Try clearing a filter, widening your radius, or browsing the full directory.'
+                : 'Verified physicians appear here as soon as they join and complete profile setup.'}
             </p>
-            <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Button variant="outline" onClick={() => setFilters(EMPTY_FILTERS)}>
-                Reset filters
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              {hasActiveFilters && (
+                <Button variant="outline" onClick={() => setFilters(EMPTY_FILTERS)}>
+                  Reset filters
+                </Button>
+              )}
+              <Button asChild>
+                <Link href="/doctors">Open full directory</Link>
               </Button>
-              <Button onClick={() => router.push('/doctors')}>Browse all doctors</Button>
             </div>
           </div>
         )}
@@ -339,8 +330,8 @@ export function NearbyDoctors({ specialties }: NearbyDoctorsProps) {
                 </div>
               ))}
             </div>
-            <div className="mt-8 text-center">
-              <Button size="lg" variant="outline" asChild className="gap-2 font-semibold">
+            <div className="mt-8 flex justify-center">
+              <Button size="lg" variant="outline" asChild>
                 <Link href="/doctors">
                   See more doctors
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />

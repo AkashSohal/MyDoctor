@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
@@ -13,7 +14,7 @@ export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElemen
 const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
   ({ className, label, error, hint, placeholder, id, children, ...props }, ref) => {
     const selectId = id || label?.toLowerCase().replace(/\s+/g, '-')
-    
+
     return (
       <div className="w-full">
         {label && (
@@ -24,35 +25,41 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             {label}
           </label>
         )}
-        <select
-          id={selectId}
-          className={cn(
-            'flex h-10 w-full appearance-none rounded-xl border border-secondary-300 bg-white px-3 py-2 text-secondary-900 transition-colors',
-            'focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent',
-            'disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-secondary-50',
-            'hover:border-secondary-400',
-            error && 'border-red-500 focus:ring-red-500',
-            className
-          )}
-          ref={ref}
-          aria-invalid={error ? 'true' : 'false'}
-          aria-describedby={error ? `${selectId}-error` : hint ? `${selectId}-hint` : undefined}
-          {...props}
-        >
-          {placeholder && (
-            <option value="" disabled>
-              {placeholder}
-            </option>
-          )}
-          {children}
-        </select>
+        <div className="relative">
+          <select
+            id={selectId}
+            className={cn(
+              'flex h-10 w-full appearance-none rounded-lg border border-secondary-300 bg-white py-2 pl-3 pr-9 text-sm text-secondary-900 transition-colors duration-150',
+              'focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-600/20',
+              'disabled:cursor-not-allowed disabled:bg-secondary-50 disabled:opacity-50',
+              'hover:border-secondary-400',
+              error && 'border-red-600 focus:border-red-600 focus:ring-red-600/20',
+              className
+            )}
+            ref={ref}
+            aria-invalid={error ? 'true' : 'false'}
+            aria-describedby={error ? `${selectId}-error` : hint ? `${selectId}-hint` : undefined}
+            {...props}
+          >
+            {placeholder && (
+              <option value="" disabled>
+                {placeholder}
+              </option>
+            )}
+            {children}
+          </select>
+          <ChevronDown
+            className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-secondary-500"
+            aria-hidden="true"
+          />
+        </div>
         {error && (
-          <p id={`${selectId}-error`} className="mt-1.5 text-sm text-red-600" role="alert">
+          <p id={`${selectId}-error`} className="mt-1.5 text-xs font-medium text-red-700" role="alert">
             {error}
           </p>
         )}
         {hint && !error && (
-          <p id={`${selectId}-hint`} className="mt-1.5 text-sm text-secondary-500">
+          <p id={`${selectId}-hint`} className="mt-1.5 text-xs text-secondary-500">
             {hint}
           </p>
         )}

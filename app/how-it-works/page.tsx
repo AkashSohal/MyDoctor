@@ -1,242 +1,231 @@
 import { Metadata } from 'next'
 import Link from 'next/link'
-import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Search, Shield, Calendar, MapPin, Star, CheckCircle, ArrowRight, Users, Clock, Stethoscope, Building2, Smartphone } from 'lucide-react'
+import { EditorialImage } from '@/components/common/EditorialImage'
+import { Check, ChevronRight, ArrowRight } from 'lucide-react'
 
 export const metadata: Metadata = {
   title: 'How It Works | MyDoctor',
-  description: 'Learn how to find, compare, and book appointments with verified doctors on MyDoctor in three simple steps.',
+  description:
+    'Learn how to find, compare, and book appointments with verified doctors on MyDoctor in three simple steps.',
 }
 
 const steps = [
   {
+    id: 'search',
     number: '01',
-    title: 'Search & Discover',
-    description: 'Enter what you\'re looking for — a symptom, specialist type, doctor name, or hospital. Use your current location or search by city, area, or pincode.',
-    icon: Search,
+    title: 'Search & discover nearby care',
+    description:
+      'Start with a specialty, doctor name, qualification, or hospital. Use your current location to measure distance, or enter a city, locality, or PIN code.',
+    image: '/images/step_search_clinic_1797450686351.jpg',
+    imageAlt: 'Bright, calm modern medical clinic reception desk bathed in natural daylight',
     details: [
-      'Search by specialty: "Cardiologist", "Skin specialist", "Child doctor"',
-      'Search by name: "Dr. Rahul Sharma"',
-      'Search by hospital: "Apollo Hospital"',
-      'Use "Use My Location" for automatic detection',
-      'Or manually enter city, locality, or pincode',
+      'Filter by specialty, experience, consultation fee, and availability',
+      'Search by physician name, qualification (such as MBBS), or clinic',
+      'Share location optionally for calculated GPS distance',
+      'Browse without creating an account first',
     ],
   },
   {
+    id: 'verification',
     number: '02',
-    title: 'Compare & Decide',
-    description: 'View comprehensive profiles with verified information. Our Best Match algorithm ranks doctors by relevance, ratings, experience, availability, and distance.',
-    icon: Shield,
+    title: 'Compare verified profiles side by side',
+    description:
+      'Every doctor submits their medical registration number and council for review before receiving a Verified mark. Compare up to three clinicians at once.',
+    image: '/images/step_compare_review_1797450687003.jpg',
+    imageAlt: 'Physician and patient calmly reviewing printed clinical notes together at a sunlit desk',
     details: [
-      'Verified badge for authenticated doctors',
-      'Qualifications, experience, and specialization',
-      'Patient ratings with review counts',
-      'Hospital affiliations with schedules',
-      'Real-time availability (today, this week, now)',
-      'Consultation fees upfront',
-      'Distance from your location',
-      'MyDoctor Match score with breakdown',
-      'Side-by-side comparison of up to 3 doctors',
+      'Verified mark displayed only after credential review',
+      'Qualifications, years of experience, and hospital affiliations',
+      'Patient ratings submitted strictly after completed appointments',
+      'Consultation fees and weekly schedules listed upfront',
+      'Transparent Best Match ranking with no paid promotions',
     ],
   },
   {
+    id: 'book',
     number: '03',
-    title: 'Book & Visit',
-    description: 'Select a convenient time slot, provide basic details, and confirm your appointment. Get directions to the clinic or hospital.',
-    icon: Calendar,
+    title: 'Book your visit & receive reports',
+    description:
+      'Pick a clinic location and open time slot, track your appointment status, and view private visit reports shared directly by your doctor after the consultation.',
+    image: '/images/step_book_visit_1797450687809.jpg',
+    imageAlt: 'Serene contemporary outpatient hospital corridor with natural morning daylight and pine-teal accent wall',
     details: [
-      'Choose hospital/clinic location',
-      'Pick available date and time slot',
-      'Enter patient details (name, phone, age)',
-      'Add optional message for the doctor',
-      'Instant confirmation',
-      'Get directions via Google Maps',
-      'Receive appointment reminders',
-      'Leave verified review after visit',
+      'Choose a hospital or clinic and published time slot',
+      'Enter patient details and an optional note for the doctor',
+      'Track pending, confirmed, and completed appointment status',
+      'Open Google Maps directions straight to the facility',
+      'Access private prescriptions, summaries, and attachments in your dashboard',
     ],
-  },
-]
-
-const features = [
-  {
-    icon: Smartphone,
-    title: 'Mobile Friendly',
-    description: 'Works seamlessly on phones, tablets, and desktops. No app download required.',
-  },
-  {
-    icon: Users,
-    title: 'Verified Reviews',
-    description: 'Only patients with completed appointments can review. One review per appointment.',
-  },
-  {
-    icon: Clock,
-    title: 'Real-time Availability',
-    description: 'See which doctors are available today, tomorrow, this week, or right now.',
-  },
-  {
-    icon: MapPin,
-    title: 'Accurate Distance',
-    description: 'Real GPS-based distance calculation. No approximations or fake distances.',
-  },
-  {
-    icon: Star,
-    title: 'Smart Matching',
-    description: 'Best Match algorithm considers specialty, ratings, experience, availability, and distance.',
-  },
-  {
-    icon: Building2,
-    title: 'Multi-location Doctors',
-    description: 'Many doctors work at multiple hospitals. See all locations with specific schedules.',
   },
 ]
 
 const faqs = [
   {
-    q: 'Is MyDoctor free to use?',
-    a: 'Yes, MyDoctor is completely free for patients. We don\'t charge for searching, comparing, or booking appointments.',
+    q: 'Is MyDoctor free for patients?',
+    a: 'Yes. Searching the directory, comparing doctors, requesting appointments, and reading medical reports shared by your physician are completely free for patients.',
   },
   {
     q: 'How are doctors verified?',
-    a: 'Every doctor submits their medical registration number, council, qualifications, and documents. Our admin team verifies each profile before it goes live.',
+    a: 'Physicians submit their medical registration number, state or national council, and qualifications during onboarding. Our team reviews those details before displaying a Verified mark.',
   },
   {
-    q: 'Can I trust the ratings?',
-    a: 'Absolutely. Only verified patients who completed appointments can leave reviews. We prevent fake reviews through strict verification and have moderation for reported reviews.',
+    q: 'Who can leave a patient review?',
+    a: 'Only signed-in patients with a completed appointment can submit a review, and submitted reviews are moderated before publication.',
   },
   {
-    q: 'Do I need to create an account to search?',
-    a: 'No, you can search and view doctor profiles without an account. You only need an account to book appointments, save doctors, or leave reviews.',
+    q: 'How do medical reports stay private?',
+    a: 'Reports written or uploaded by a doctor are tied strictly to that physician and patient account. Attachments are stored privately and streamed only after verifying the caller’s session and ownership.',
   },
   {
-    q: 'What if a doctor\'s availability changes?',
-    a: 'Doctors manage their own schedules. We recommend confirming the appointment time with the clinic/hospital before visiting, as schedules can change.',
+    q: 'Do I need an account to browse?',
+    a: 'No. Anyone can search doctors, explore specialties, and inspect verified hospitals without signing in. An account is needed to request appointments, save reports, or post reviews.',
   },
   {
-    q: 'Can I book for a family member?',
-    a: 'Yes, during booking you can enter the patient\'s name and details. The appointment will be under their name.',
+    q: 'Can I book an appointment for a family member?',
+    a: 'Yes. During booking you can supply the patient’s name and contact details along with any optional note for the clinic.',
   },
 ]
 
 export default function HowItWorksPage() {
   return (
     <div className="min-h-screen bg-secondary-50">
-      {/* Hero */}
-      <section className="bg-gradient-to-b from-primary-50 via-white to-secondary-50 py-20">
-        <div className="container">
-          <div className="max-w-3xl mx-auto text-center">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary-100 text-primary-700 text-sm font-medium mb-6">
-              Simple 3-Step Process
-            </div>
-            <h1 className="text-4xl sm:text-5xl font-bold text-secondary-900 tracking-tight mb-6">
+      {/* Header */}
+      <section className="border-b border-secondary-200 bg-white">
+        <div className="container py-14 sm:py-16 lg:py-20">
+          <div className="max-w-3xl">
+            <p className="eyebrow">Three-step guide</p>
+            <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight text-secondary-900 sm:text-5xl">
               How MyDoctor{' '}
-              <span className="text-gradient">Works</span>
+              <span className="font-normal italic text-primary-700">works</span>
             </h1>
-            <p className="text-lg sm:text-xl text-secondary-600 mb-8">
-              Find, compare, and book the right doctor in minutes — not hours.
+            <p className="mt-4 max-w-2xl text-base leading-relaxed text-secondary-600 sm:text-lg">
+              Find verified physicians, compare transparent schedules and fees, book an appointment,
+              and keep your consultation reports organized in one place.
             </p>
           </div>
         </div>
       </section>
 
-      {/* Steps */}
+      {/* Alternating editorial steps with photography */}
       <section className="section bg-white">
-        <div className="container">
-          <div className="space-y-16">
-            {steps.map((step, index) => (
-              <div 
-                key={step.number} 
-                className={`flex flex-col lg:flex-row gap-12 items-center ${index % 2 === 1 ? 'lg:flex-row-reverse' : ''}`}
+        <div className="container space-y-16 lg:space-y-24">
+          {steps.map((step, index) => (
+            <div
+              key={step.number}
+              id={step.id}
+              className="grid scroll-mt-24 items-center gap-8 lg:grid-cols-12 lg:gap-12"
+            >
+              <div
+                className={
+                  index % 2 === 1 ? 'lg:col-span-6 lg:order-2' : 'lg:col-span-6'
+                }
               >
-                <div className="flex-1 text-center lg:text-left">
-                  <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary-100 text-primary-600 text-2xl font-bold mb-6 mx-auto lg:mx-0">
-                    {step.number}
-                  </div>
-                  <h2 className="text-3xl font-bold text-secondary-900 mb-4">{step.title}</h2>
-                  <p className="text-lg text-secondary-600 mb-6">{step.description}</p>
-                  <ul className="space-y-3 text-left max-w-lg mx-auto lg:mx-0">
-                    {step.details.map((detail, i) => (
-                      <li key={i} className="flex items-start gap-3 text-secondary-700">
-                        <CheckCircle className="h-5 w-5 text-green-600 flex-shrink-0 mt-0.5" />
-                        <span>{detail}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="flex-1">
-                  <div className="aspect-video rounded-2xl bg-secondary-100 flex items-center justify-center">
-                    <div className="text-center p-8">
-                      <step.icon className="mx-auto h-16 w-16 text-primary-200 mb-4" />
-                      <p className="text-secondary-500">Step {step.number} illustration</p>
-                    </div>
-                  </div>
-                </div>
+                <span className="font-mono text-xs font-medium tracking-wider text-primary-700">
+                  STEP {step.number}
+                </span>
+                <h2 className="mt-2.5 font-display text-3xl font-semibold tracking-tight text-secondary-900">
+                  {step.title}
+                </h2>
+                <p className="mt-3 text-sm leading-relaxed text-secondary-600 sm:text-base">
+                  {step.description}
+                </p>
+                <ul className="mt-6 space-y-2.5">
+                  {step.details.map((detail) => (
+                    <li
+                      key={detail}
+                      className="flex items-start gap-2.5 text-sm text-secondary-700"
+                    >
+                      <Check
+                        className="mt-0.5 h-4 w-4 shrink-0 text-primary-700"
+                        aria-hidden="true"
+                      />
+                      <span>{detail}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
-      {/* Key Features */}
-      <section className="section bg-secondary-50">
-        <div className="container">
-          <div className="text-center max-w-2xl mx-auto mb-16">
-            <h2 className="text-3xl font-bold text-secondary-900 mb-4">Why Patients Choose MyDoctor</h2>
-            <p className="text-lg text-secondary-600">Built for how you actually search for healthcare</p>
-          </div>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {features.map((feature) => (
-              <Card key={feature.title} className="h-full">
-                <CardContent className="p-6">
-                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-primary-100 text-primary-600 mb-4">
-                    <feature.icon className="h-6 w-6" />
-                  </div>
-                  <h3 className="text-lg font-semibold text-secondary-900 mb-2">{feature.title}</h3>
-                  <p className="text-secondary-600">{feature.description}</p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+              <div
+                className={
+                  index % 2 === 1 ? 'lg:col-span-6 lg:order-1' : 'lg:col-span-6'
+                }
+              >
+                <EditorialImage
+                  src={step.image}
+                  alt={step.imageAlt}
+                  fallbackLabel={step.title}
+                  className="aspect-[16/10] w-full rounded-2xl border border-secondary-200"
+                />
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 
       {/* FAQ */}
-      <section className="section bg-white">
+      <section className="section border-t border-secondary-200 bg-secondary-50">
         <div className="container">
-          <div className="text-center max-w-2xl mx-auto mb-16">
-            <h2 className="text-3xl font-bold text-secondary-900 mb-4">Frequently Asked Questions</h2>
-            <p className="text-lg text-secondary-600">Everything you need to know about using MyDoctor</p>
-          </div>
+          <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
+            <div className="lg:col-span-4">
+              <p className="eyebrow">FAQ</p>
+              <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-secondary-900">
+                Common questions
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-secondary-600">
+                Straight answers on verification, reviews, privacy, and booking.
+              </p>
+            </div>
 
-          <div className="max-w-3xl mx-auto space-y-4">
-            {faqs.map((faq, i) => (
-              <details key={i} className="group border border-secondary-200 rounded-xl overflow-hidden bg-white">
-                <summary className="flex items-center justify-between p-5 cursor-pointer list-none">
-                  <span className="font-medium text-secondary-900 pr-4">{faq.q}</span>
-                  <ArrowRight className="h-5 w-5 text-secondary-400 group-open:rotate-90 transition-transform flex-shrink-0" />
-                </summary>
-                <div className="px-5 pb-5 text-secondary-600 border-t border-secondary-200">
-                  {faq.a}
-                </div>
-              </details>
-            ))}
+            <div className="space-y-3 lg:col-span-8">
+              {faqs.map((faq) => (
+                <details
+                  key={faq.q}
+                  className="group overflow-hidden rounded-xl border border-secondary-200 bg-white"
+                >
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-sm font-semibold text-secondary-900 sm:text-base [&::-webkit-details-marker]:hidden">
+                    <span>{faq.q}</span>
+                    <ChevronRight
+                      className="h-4 w-4 shrink-0 text-secondary-400 transition-transform duration-150 group-open:rotate-90 group-open:text-primary-700"
+                      aria-hidden="true"
+                    />
+                  </summary>
+                  <div className="border-t border-secondary-100 px-5 pb-5 pt-4 text-sm leading-relaxed text-secondary-600">
+                    {faq.a}
+                  </div>
+                </details>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
       {/* CTA */}
-      <section className="section bg-primary-600">
-        <div className="container text-center">
-          <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">Ready to Get Started?</h2>
-          <p className="text-primary-100 text-lg mb-8 max-w-2xl mx-auto">
-            Find your doctor today. It&apos;s free, fast, and trusted by thousands of patients.
-          </p>
-          <Link href="/doctors">
-            <Button size="lg" className="w-full sm:w-auto bg-white text-primary-600 hover:bg-primary-50 px-8">
-              Find Doctors Now
-            </Button>
-          </Link>
+      <section className="border-t border-secondary-200 bg-white py-14 sm:py-16">
+        <div className="container">
+          <div className="flex flex-col items-start justify-between gap-6 rounded-2xl bg-primary-900 px-6 py-10 sm:px-10 lg:flex-row lg:items-center lg:px-14">
+            <div className="max-w-xl">
+              <h2 className="font-display text-3xl font-semibold tracking-tight text-white">
+                Ready to get started?
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-primary-100 sm:text-base">
+                Browse verified physicians, compare clinic schedules and fees, and manage your
+                visits in one place.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-4">
+              <Button asChild size="lg" className="bg-white font-semibold text-primary-900 hover:bg-primary-50">
+                <Link href="/doctors">Find Doctors Now</Link>
+              </Button>
+              <Link
+                href="/auth/register"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-primary-100 underline-offset-4 hover:text-white hover:underline"
+              >
+                Create account
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
     </div>

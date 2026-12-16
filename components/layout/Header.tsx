@@ -11,20 +11,28 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator
+  DropdownMenuSeparator,
 } from '@/components/ui/dropdown'
 import { Avatar } from '@/components/ui/avatar'
 import { BackButton } from '@/components/common/BackButton'
-import { Menu, X, User, LogOut, Stethoscope, Building2, Heart, HelpCircle, LayoutDashboard, Shield, Home, Calendar, Siren } from 'lucide-react'
+import {
+  Menu,
+  X,
+  User,
+  LogOut,
+  LayoutDashboard,
+  Shield,
+  Calendar,
+  ChevronDown,
+} from 'lucide-react'
 import { useAuth } from '@/lib/hooks/useAuth'
 
 const navigation = [
-  { name: 'Home', href: '/', icon: Home },
-  { name: 'Find Doctors', href: '/doctors', icon: Stethoscope },
-  { name: 'Specialties', href: '/specialties', icon: Heart },
-  { name: 'Hospitals & Clinics', href: '/hospitals', icon: Building2 },
-  { name: 'How It Works', href: '/how-it-works', icon: HelpCircle },
-  { name: 'Emergency', href: '/emergency', icon: Siren, emergency: true },
+  { name: 'Doctors', href: '/doctors' },
+  { name: 'Specialties', href: '/specialties' },
+  { name: 'Hospitals', href: '/hospitals' },
+  { name: 'How It Works', href: '/how-it-works' },
+  { name: 'Emergency', href: '/emergency', emergency: true },
 ]
 
 export function Header() {
@@ -34,7 +42,6 @@ export function Header() {
   const [scrolled, setScrolled] = React.useState(false)
   const [signOutError, setSignOutError] = React.useState('')
 
-  // Keeps the menu open when signing out fails so the message is readable.
   const handleSignOut = React.useCallback(
     async (onSuccess?: () => void) => {
       setSignOutError('')
@@ -51,14 +58,12 @@ export function Header() {
 
   React.useEffect(() => {
     const handleScroll = () => {
-      setScrolled(window.scrollY > 10)
+      setScrolled(window.scrollY > 8)
     }
     window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
-  // Close the mobile drawer when the route changes, when the viewport
-  // grows to the desktop layout, or when Escape is pressed.
   React.useEffect(() => {
     setMobileMenuOpen(false)
   }, [pathname])
@@ -80,313 +85,306 @@ export function Header() {
     }
   }, [mobileMenuOpen])
 
-  const navLinkClasses = (item: (typeof navigation)[number]) =>
-    cn(
-      'flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-medium transition-all duration-200',
-      pathname === item.href
-        ? item.emergency
-          ? 'bg-red-50 text-red-700 shadow-sm'
-          : 'bg-primary-100/80 text-primary-700 shadow-sm'
-        : item.emergency
-          ? 'text-red-600 hover:bg-red-50 hover:text-red-700'
-          : 'text-secondary-600 hover:bg-secondary-100 hover:text-secondary-900'
-    )
-
   const isAuthRoute = pathname === '/auth' || pathname.startsWith('/auth/')
   const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/')
   const showBackButton = pathname !== '/' && !isAuthRoute && !isAdminRoute
 
-  const mobileLinkClasses = (item: (typeof navigation)[number]) =>
-    cn(
-      'flex items-center gap-3 rounded-xl px-4 py-3 text-base font-medium transition-all duration-200',
-      pathname === item.href
-        ? item.emergency
-          ? 'bg-red-50 text-red-700'
-          : 'bg-primary-100/80 text-primary-700'
-        : item.emergency
-          ? 'text-red-600 hover:bg-red-50'
-          : 'text-secondary-600 hover:bg-secondary-100 hover:text-secondary-900'
-    )
+  const isActive = (href: string) =>
+    pathname === href || (href !== '/' && pathname.startsWith(`${href}/`))
+
+  const firstName = user?.full_name?.trim().split(/\s+/)[0] || 'Account'
 
   return (
-    <header className={cn(
-      'sticky top-0 z-50 w-full transition-all duration-300',
-      scrolled
-        ? 'bg-white/90 backdrop-blur-xl border-b border-secondary-200/50 shadow-soft'
-        : 'bg-white/80 backdrop-blur-sm border-b border-secondary-200/30'
-    )}>
-      <nav className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8" aria-label="Main navigation">
-        {/* Top bar: logo · actions (desktop) · hamburger (mobile) */}
-        <div className="flex h-16 items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-1 sm:gap-2">
-            {showBackButton && <BackButton />}
-            <Link href="/" className="flex shrink-0 items-center space-x-2.5 group" aria-label="MyDoctor Home">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary-500 to-teal-500 shadow-md group-hover:shadow-glow transition-all duration-300 group-hover:scale-105">
-                <svg className="h-5 w-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                </svg>
-              </div>
-              <span className="text-xl font-bold bg-gradient-to-r from-primary-600 to-teal-600 bg-clip-text text-transparent">
-                MyDoctor
-              </span>
-            </Link>
-          </div>
-
-          <div className="hidden lg:flex lg:shrink-0 lg:items-center lg:gap-3">
-            {loading ? (
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-20 animate-pulse rounded-xl bg-secondary-200" />
-                <div className="h-10 w-24 animate-pulse rounded-xl bg-secondary-200" />
-              </div>
-            ) : user ? (
-              <div className="flex items-center gap-2.5">
-                <Link href="/account">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="gap-1.5 font-medium border-primary-200 text-primary-700 hover:bg-primary-50"
-                  >
-                    <User className="h-4 w-4" aria-hidden="true" />
-                    Account
-                  </Button>
-                </Link>
-                <Link href="/doctors">
-                  <Button
-                    size="sm"
-                    className="gap-1.5 font-medium bg-gradient-to-r from-primary-600 to-teal-600 hover:from-primary-700 hover:to-teal-700 shadow-md transition-all duration-300"
-                  >
-                    <Calendar className="h-4 w-4" aria-hidden="true" />
-                    Book Appointment
-                  </Button>
-                </Link>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      className="relative h-10 w-10 rounded-xl hover:bg-secondary-100 transition-all duration-200"
-                      onClick={() => setSignOutError('')}
-                      aria-label="Open account menu"
-                    >
-                      <Avatar
-                        src={user.avatar_url}
-                        fallback={user.full_name || user.email}
-                        size="sm"
-                        alt={user.full_name || 'User'}
-                      />
-                      <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-green-500 border-2 border-white" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-64 p-2">
-                    <div className="px-3 py-2 mb-1">
-                      <p className="text-sm font-semibold text-secondary-900">{user.full_name || 'User'}</p>
-                      <p className="text-xs text-secondary-500 truncate">{user.email}</p>
-                    </div>
-                    <DropdownMenuSeparator />
-                    {user.role === 'doctor' && (
-                      <DropdownMenuItem asChild>
-                        <Link href="/dashboard/doctor" className="flex w-full items-center gap-3 px-3 py-2.5 rounded-lg">
-                          <LayoutDashboard className="h-4 w-4 text-primary-600" />
-                          <span>Doctor Dashboard</span>
-                        </Link>
-                      </DropdownMenuItem>
-                    )}
-                    {user.role === 'patient' && (
-                      <DropdownMenuItem asChild>
-                        <Link href="/dashboard/patient" className="flex w-full items-center gap-3 px-3 py-2.5 rounded-lg">
-                          <LayoutDashboard className="h-4 w-4 text-primary-600" />
-                          <span>Patient Dashboard</span>
-                        </Link>
-                      </DropdownMenuItem>
-                    )}
-                    {user.role === 'admin' && (
-                      <DropdownMenuItem asChild>
-                        <Link href="/admin" className="flex w-full items-center gap-3 px-3 py-2.5 rounded-lg">
-                          <Shield className="h-4 w-4 text-primary-600" />
-                          <span>Admin Dashboard</span>
-                        </Link>
-                      </DropdownMenuItem>
-                    )}
-                    <DropdownMenuSeparator />
-                    {signOutError && (
-                      <p role="alert" className="px-3 py-2 text-xs font-medium text-red-600">
-                        {signOutError}
-                      </p>
-                    )}
-                    <DropdownMenuItem
-                      onSelect={(event) => {
-                        event.preventDefault()
-                        void handleSignOut()
-                      }}
-                      className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-red-600 focus:text-red-600 focus:bg-red-50"
-                    >
-                      <LogOut className="h-4 w-4" />
-                      <span>Sign Out</span>
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-            ) : (
-              <div className="flex items-center gap-2">
-                <Link href="/auth/login">
-                  <Button variant="ghost" size="sm" className="font-medium">
-                    Sign In
-                  </Button>
-                </Link>
-                <Link href="/auth/signup">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="font-medium border-primary-200 text-primary-700 hover:bg-primary-50"
-                  >
-                    Sign Up
-                  </Button>
-                </Link>
-                <Link href="/doctors">
-                  <Button size="sm" className="gap-1.5 font-medium bg-gradient-to-r from-primary-600 to-teal-600 hover:from-primary-700 hover:to-teal-700 shadow-md hover:shadow-glow transition-all duration-300">
-                    <Calendar className="h-4 w-4" aria-hidden="true" />
-                    Book Appointment
-                  </Button>
-                </Link>
-              </div>
-            )}
-          </div>
-
-          <div className="flex lg:hidden">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => {
-                setSignOutError('')
-                setMobileMenuOpen(!mobileMenuOpen)
-              }}
-              aria-expanded={mobileMenuOpen}
-              aria-controls="mobile-menu"
-              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
-              className="rounded-xl"
-            >
-              {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-            </Button>
-          </div>
+    <header
+      className={cn(
+        'sticky top-0 z-50 w-full border-b bg-white/95 backdrop-blur-md transition-colors duration-150 print:hidden',
+        scrolled ? 'border-secondary-200 shadow-card' : 'border-secondary-200/80'
+      )}
+    >
+      <nav
+        className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-8 px-4 sm:px-6 lg:px-8"
+        aria-label="Main navigation"
+      >
+        {/* Zone 1: Brand wordmark */}
+        <div className="flex min-w-0 shrink-0 items-center gap-2">
+          {showBackButton && <BackButton />}
+          <Link
+            href="/"
+            aria-label="MyDoctor Home"
+            className="shrink-0 whitespace-nowrap font-display text-[1.4rem] font-semibold tracking-tight text-secondary-900 transition-colors duration-150 hover:text-primary-700"
+          >
+            MyDoctor
+          </Link>
         </div>
 
-        {/* Desktop navigation row — its own row so links never collide with actions */}
-        <div className="hidden lg:flex lg:h-12 lg:items-center lg:justify-center lg:gap-1 lg:border-t lg:border-secondary-100">
-          {navigation.map((item) => (
-            <Link key={item.name} href={item.href} className={navLinkClasses(item)}>
-              <item.icon className="h-4 w-4" aria-hidden="true" />
-              {item.name}
-            </Link>
-          ))}
+        {/* Zone 2: Desktop primary navigation (5 concise links, no icons/pills) */}
+        <div className="hidden lg:flex lg:items-center lg:gap-7">
+          {navigation.map((item) => {
+            const active = isActive(item.href)
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'relative inline-flex h-16 shrink-0 items-center whitespace-nowrap text-sm font-medium transition-colors duration-150',
+                  item.emergency
+                    ? active
+                      ? 'text-red-700'
+                      : 'text-red-700/85 hover:text-red-800'
+                    : active
+                      ? 'text-secondary-900'
+                      : 'text-secondary-600 hover:text-secondary-900'
+                )}
+              >
+                {item.name}
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'absolute inset-x-0 bottom-0 h-[2px] transition-opacity duration-150',
+                    item.emergency ? 'bg-red-600' : 'bg-primary-600',
+                    active ? 'opacity-100' : 'opacity-0'
+                  )}
+                />
+              </Link>
+            )
+          })}
+        </div>
+
+        {/* Zone 3: Single primary action (desktop) */}
+        <div className="hidden lg:flex lg:shrink-0 lg:items-center">
+          {loading ? (
+            <div className="h-9 w-24 animate-pulse rounded-lg bg-secondary-100" aria-hidden="true" />
+          ) : user ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  onClick={() => setSignOutError('')}
+                  aria-label="Open account menu"
+                  className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-secondary-200 bg-white pl-1.5 pr-2.5 text-sm font-medium text-secondary-800 transition-colors duration-150 hover:border-secondary-300 hover:bg-secondary-50"
+                >
+                  <Avatar
+                    src={user.avatar_url}
+                    fallback={user.full_name || user.email}
+                    size="sm"
+                    alt={user.full_name || 'User'}
+                    className="h-6 w-6 text-[11px]"
+                  />
+                  <span className="max-w-[110px] truncate">{firstName}</span>
+                  <ChevronDown className="h-3.5 w-3.5 text-secondary-500" aria-hidden="true" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-60 p-1.5">
+                <div className="px-2.5 py-2">
+                  <p className="truncate text-sm font-semibold text-secondary-900">
+                    {user.full_name || 'User'}
+                  </p>
+                  <p className="truncate text-xs text-secondary-500">{user.email}</p>
+                </div>
+                <DropdownMenuSeparator />
+                {user.role === 'doctor' && (
+                  <DropdownMenuItem asChild>
+                    <Link href="/dashboard/doctor" className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm">
+                      <LayoutDashboard className="h-4 w-4 text-primary-700" aria-hidden="true" />
+                      Doctor Dashboard
+                    </Link>
+                  </DropdownMenuItem>
+                )}
+                {user.role === 'patient' && (
+                  <DropdownMenuItem asChild>
+                    <Link href="/dashboard/patient" className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm">
+                      <LayoutDashboard className="h-4 w-4 text-primary-700" aria-hidden="true" />
+                      Patient Dashboard
+                    </Link>
+                  </DropdownMenuItem>
+                )}
+                {user.role === 'admin' && (
+                  <DropdownMenuItem asChild>
+                    <Link href="/admin" className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm">
+                      <Shield className="h-4 w-4 text-primary-700" aria-hidden="true" />
+                      Admin Dashboard
+                    </Link>
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem asChild>
+                  <Link href="/account" className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm">
+                    <User className="h-4 w-4 text-secondary-500" aria-hidden="true" />
+                    Account Settings
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/doctors" className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm">
+                    <Calendar className="h-4 w-4 text-secondary-500" aria-hidden="true" />
+                    Book Appointment
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                {signOutError && (
+                  <p role="alert" className="px-2.5 py-1.5 text-xs font-medium text-red-700">
+                    {signOutError}
+                  </p>
+                )}
+                <DropdownMenuItem
+                  onSelect={(event) => {
+                    event.preventDefault()
+                    void handleSignOut()
+                  }}
+                  className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-red-700 focus:bg-red-50 focus:text-red-700"
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                  Sign Out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <Button asChild size="sm" className="h-9 px-4 text-sm font-medium">
+              <Link href="/auth/login">Sign in</Link>
+            </Button>
+          )}
+        </div>
+
+        {/* Mobile menu button */}
+        <div className="flex shrink-0 lg:hidden">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => {
+              setSignOutError('')
+              setMobileMenuOpen((prev) => !prev)
+            }}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-menu"
+            aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+            className="h-10 w-10 rounded-lg text-secondary-800"
+          >
+            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </Button>
         </div>
       </nav>
 
-      {/* Mobile menu */}
-      <div
-        id="mobile-menu"
-        className={cn(
-          'lg:hidden transition-all duration-300',
-          mobileMenuOpen
-            ? 'visible max-h-[calc(100vh-4rem)] overflow-y-auto opacity-100'
-            : 'invisible max-h-0 overflow-hidden opacity-0'
-        )}
-      >
-        <div className="border-t border-secondary-200/50 bg-white/95 backdrop-blur-xl py-4">
-          <div className="space-y-1 px-4">
-            {navigation.map((item) => (
-              <Link
-                key={item.name}
-                href={item.href}
-                className={mobileLinkClasses(item)}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <item.icon className="h-5 w-5" aria-hidden="true" />
-                {item.name}
-              </Link>
-            ))}
-            <Link
-              href="/doctors"
-              className="flex items-center gap-3 rounded-xl bg-gradient-to-r from-primary-600 to-teal-600 px-4 py-3 text-base font-semibold text-white shadow-md"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              <Calendar className="h-5 w-5" aria-hidden="true" />
-              Book Appointment
-            </Link>
-            <Separator className="my-4" />
+      {/* Mobile drawer */}
+      {mobileMenuOpen && (
+        <div
+          id="mobile-menu"
+          className="max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-secondary-200 bg-white lg:hidden"
+        >
+          <div className="mx-auto max-w-[1200px] space-y-1 px-4 py-4 sm:px-6">
+            {navigation.map((item) => {
+              const active = isActive(item.href)
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={cn(
+                    'flex items-center justify-between rounded-lg px-3 py-2.5 text-base font-medium transition-colors duration-150',
+                    item.emergency
+                      ? active
+                        ? 'bg-red-50 text-red-700'
+                        : 'text-red-700 hover:bg-red-50'
+                      : active
+                        ? 'bg-primary-50 text-primary-800'
+                        : 'text-secondary-700 hover:bg-secondary-100 hover:text-secondary-900'
+                  )}
+                >
+                  <span>{item.name}</span>
+                  {active && (
+                    <span
+                      className={cn(
+                        'h-1.5 w-1.5 rounded-full',
+                        item.emergency ? 'bg-red-600' : 'bg-primary-600'
+                      )}
+                      aria-hidden="true"
+                    />
+                  )}
+                </Link>
+              )
+            })}
+            <Separator className="my-3" />
             {loading ? (
-              <div className="space-y-3 px-4" aria-hidden="true">
-                <div className="h-10 w-full animate-pulse rounded-xl bg-secondary-200" />
-                <div className="h-10 w-full animate-pulse rounded-xl bg-secondary-200" />
+              <div className="space-y-2 py-1" aria-hidden="true">
+                <div className="h-10 w-full animate-pulse rounded-lg bg-secondary-100" />
+                <div className="h-10 w-full animate-pulse rounded-lg bg-secondary-100" />
               </div>
             ) : user ? (
-              <>
-                <div className="px-4 py-2 mb-2">
-                  <p className="text-sm font-semibold text-secondary-900">{user.full_name || 'User'}</p>
-                  <p className="text-xs text-secondary-500 truncate">{user.email}</p>
+              <div className="space-y-1">
+                <div className="px-3 py-2">
+                  <p className="truncate text-sm font-semibold text-secondary-900">
+                    {user.full_name || 'User'}
+                  </p>
+                  <p className="truncate text-xs text-secondary-500">{user.email}</p>
                 </div>
-                <Link
-                  href="/account"
-                  className="flex items-center gap-3 rounded-xl px-4 py-3 text-base font-medium text-secondary-900 hover:bg-secondary-100"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  <User className="h-5 w-5 text-primary-600" />
-                  Account
-                </Link>
                 {user.role === 'doctor' && (
                   <Link
                     href="/dashboard/doctor"
-                    className="flex items-center gap-3 rounded-xl px-4 py-3 text-base font-medium text-secondary-600 hover:bg-secondary-100"
                     onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-secondary-700 hover:bg-secondary-100"
                   >
-                    <LayoutDashboard className="h-5 w-5" />
+                    <LayoutDashboard className="h-4 w-4 text-primary-700" aria-hidden="true" />
                     Doctor Dashboard
                   </Link>
                 )}
                 {user.role === 'patient' && (
                   <Link
                     href="/dashboard/patient"
-                    className="flex items-center gap-3 rounded-xl px-4 py-3 text-base font-medium text-secondary-600 hover:bg-secondary-100"
                     onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-secondary-700 hover:bg-secondary-100"
                   >
-                    <LayoutDashboard className="h-5 w-5" />
+                    <LayoutDashboard className="h-4 w-4 text-primary-700" aria-hidden="true" />
                     Patient Dashboard
                   </Link>
                 )}
                 {user.role === 'admin' && (
                   <Link
                     href="/admin"
-                    className="flex items-center gap-3 rounded-xl px-4 py-3 text-base font-medium text-secondary-600 hover:bg-secondary-100"
                     onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-secondary-700 hover:bg-secondary-100"
                   >
-                    <Shield className="h-5 w-5" />
+                    <Shield className="h-4 w-4 text-primary-700" aria-hidden="true" />
                     Admin Dashboard
                   </Link>
                 )}
-                <button
-                  onClick={() => void handleSignOut(() => setMobileMenuOpen(false))}
-                  className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-base font-medium text-red-600 hover:bg-red-50"
+                <Link
+                  href="/account"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-secondary-700 hover:bg-secondary-100"
                 >
-                  <LogOut className="h-5 w-5" />
+                  <User className="h-4 w-4 text-secondary-500" aria-hidden="true" />
+                  Account Settings
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => void handleSignOut(() => setMobileMenuOpen(false))}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-red-700 hover:bg-red-50"
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
                   Sign Out
                 </button>
                 {signOutError && (
-                  <p role="alert" className="px-4 pb-1 text-xs font-medium text-red-600">
+                  <p role="alert" className="px-3 pt-1 text-xs font-medium text-red-700">
                     {signOutError}
                   </p>
                 )}
-              </>
+              </div>
             ) : (
-              <div className="flex flex-col space-y-2 px-4 pt-2">
-                <Link href="/auth/login" onClick={() => setMobileMenuOpen(false)}>
-                  <Button variant="outline" className="w-full font-medium">Sign In</Button>
-                </Link>
-                <Link href="/auth/signup" onClick={() => setMobileMenuOpen(false)}>
-                  <Button className="w-full font-medium bg-gradient-to-r from-primary-600 to-teal-600">Sign Up</Button>
-                </Link>
+              <div className="flex flex-col gap-2 pt-1">
+                <Button asChild className="w-full">
+                  <Link href="/auth/login" onClick={() => setMobileMenuOpen(false)}>
+                    Sign in
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" className="w-full">
+                  <Link href="/auth/register" onClick={() => setMobileMenuOpen(false)}>
+                    Create account
+                  </Link>
+                </Button>
               </div>
             )}
           </div>
         </div>
-      </div>
+      )}
     </header>
   )
 }

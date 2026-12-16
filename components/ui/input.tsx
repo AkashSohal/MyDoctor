@@ -14,7 +14,7 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className, type, label, error, hint, leftIcon, rightIcon, id, ...props }, ref) => {
     const inputId = id || label?.toLowerCase().replace(/\s+/g, '-')
-    
+
     return (
       <div className="w-full">
         {label && (
@@ -35,11 +35,11 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             type={type}
             id={inputId}
             className={cn(
-              'flex h-10 w-full rounded-xl border border-secondary-300 bg-white px-3 py-2 text-secondary-900 placeholder:text-secondary-400 transition-colors',
-              'focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent',
-              'disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-secondary-50',
+              'flex h-10 w-full rounded-lg border border-secondary-300 bg-white px-3 py-2 text-sm text-secondary-900 placeholder:text-secondary-400 transition-colors duration-150',
+              'focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-600/20',
+              'disabled:cursor-not-allowed disabled:bg-secondary-50 disabled:opacity-50',
               'hover:border-secondary-400',
-              error && 'border-red-500 focus:ring-red-500',
+              error && 'border-red-600 focus:border-red-600 focus:ring-red-600/20',
               leftIcon && 'pl-10',
               rightIcon && 'pr-10',
               className
@@ -56,12 +56,12 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           )}
         </div>
         {error && (
-          <p id={`${inputId}-error`} className="mt-1.5 text-sm text-red-600" role="alert">
+          <p id={`${inputId}-error`} className="mt-1.5 text-xs font-medium text-red-700" role="alert">
             {error}
           </p>
         )}
         {hint && !error && (
-          <p id={`${inputId}-hint`} className="mt-1.5 text-sm text-secondary-500">
+          <p id={`${inputId}-hint`} className="mt-1.5 text-xs text-secondary-500">
             {hint}
           </p>
         )}

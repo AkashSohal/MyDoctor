@@ -71,7 +71,10 @@ export function DoctorsPageContent() {
     fetchHospitals()
   }, [])
 
-  const hasActiveFilters = Object.values(currentFilters).some(v => v !== undefined && v !== null && v !== '' && v !== false)
+  const activeFilterCount = Object.entries(currentFilters).filter(
+    ([key, v]) => key !== 'sort_by' && v !== undefined && v !== null && v !== '' && v !== false
+  ).length
+  const hasActiveFilters = activeFilterCount > 0
 
   // Sync filter state to the URL without triggering an RSC/navigation
   // roundtrip — keeps filter interaction instant while preserving deep links.
@@ -147,23 +150,30 @@ export function DoctorsPageContent() {
   return (
     <div className="min-h-screen bg-secondary-50">
       {/* Page Header */}
-      <div className="bg-white border-b border-secondary-200 sticky top-16 lg:top-28 z-40">
-        <div className="container py-4">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-            <div className="lg:shrink-0 lg:max-w-[40%]">
-              <h1 className="text-2xl font-bold text-secondary-900">
-                {searchQuery ? `Results for "${searchQuery}"` : 'Find Doctors Near You'}
+      <div className="z-30 border-b border-secondary-200 bg-white lg:sticky lg:top-16">
+        <div className="container py-5">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0 lg:max-w-[36%] lg:shrink-0">
+              <h1 className="truncate font-display text-2xl font-semibold tracking-tight text-secondary-900 sm:text-3xl">
+                {searchQuery ? `Results for "${searchQuery}"` : 'Find doctors near you'}
               </h1>
-              <p className="text-secondary-500 mt-1">
-                {totalCount} {totalCount === 1 ? 'doctor' : 'doctors'} found
-                {location && <span className="ml-2 flex items-center gap-1 text-sm">
-                  <MapPin className="h-4 w-4" />
-                  Near you
-                </span>}
+              <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs font-medium text-secondary-500 sm:text-sm">
+                <span className="tabular-nums">
+                  {totalCount.toLocaleString('en-IN')} {totalCount === 1 ? 'doctor' : 'doctors'} found
+                </span>
+                {location && (
+                  <>
+                    <span className="text-secondary-300" aria-hidden="true">·</span>
+                    <span className="inline-flex items-center gap-1 text-primary-700">
+                      <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                      Near you
+                    </span>
+                  </>
+                )}
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-1 flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-end">
               <SearchBar
                 value={searchQuery}
                 onChange={setSearchQuery}
@@ -171,38 +181,56 @@ export function DoctorsPageContent() {
                 location={location}
                 onUseLocation={handleLocationClick}
                 loading={locationLoading}
+                compact
+                className="sm:max-w-sm lg:max-w-md"
               />
-              
-              <div className="flex items-center gap-2">
+
+              <div className="flex flex-wrap items-center gap-2">
                 <SortDropdown value={sortBy} onChange={handleSortChange} />
-                
-                <Button
-                  variant={viewMode === 'map' ? 'default' : 'outline'}
-                  size="icon"
-                  onClick={() => setViewMode('map')}
-                  aria-label="Map view"
+
+                <div
+                  className="inline-flex h-10 items-center rounded-lg border border-secondary-200 bg-secondary-100/80 p-0.5"
+                  role="group"
+                  aria-label="Results view"
                 >
-                  <Map className="h-5 w-5" />
-                </Button>
-                <Button
-                  variant={viewMode === 'list' ? 'default' : 'outline'}
-                  size="icon"
-                  onClick={() => setViewMode('list')}
-                  aria-label="List view"
-                >
-                  <List className="h-5 w-5" />
-                </Button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('list')}
+                    aria-label="List view"
+                    aria-pressed={viewMode === 'list'}
+                    className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors duration-150 ${
+                      viewMode === 'list'
+                        ? 'bg-white text-secondary-900 shadow-card'
+                        : 'text-secondary-500 hover:text-secondary-900'
+                    }`}
+                  >
+                    <List className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('map')}
+                    aria-label="Map view"
+                    aria-pressed={viewMode === 'map'}
+                    className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors duration-150 ${
+                      viewMode === 'map'
+                        ? 'bg-white text-secondary-900 shadow-card'
+                        : 'text-secondary-500 hover:text-secondary-900'
+                    }`}
+                  >
+                    <Map className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
 
                 <Button
                   variant={filtersOpen ? 'default' : 'outline'}
                   onClick={() => setFiltersOpen(!filtersOpen)}
-                  className="gap-2"
+                  className="h-10"
                 >
-                  <Filter className="h-4 w-4" />
-                  Filters
+                  <Filter className="h-4 w-4" aria-hidden="true" />
+                  <span>Filters</span>
                   {hasActiveFilters && (
-                    <span className="h-5 w-5 rounded-full bg-primary-100 text-primary-700 text-xs font-medium flex items-center justify-center">
-                      {Object.values(currentFilters).filter(v => v !== undefined && v !== null && v !== '' && v !== false).length}
+                    <span className="tabular-nums text-xs opacity-90">
+                      ({activeFilterCount})
                     </span>
                   )}
                 </Button>

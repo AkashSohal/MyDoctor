@@ -220,7 +220,7 @@ export function NewAppointmentContent() {
   return (
     <div className="min-h-screen bg-secondary-50">
       {/* Progress Steps */}
-      <div className="bg-white border-b border-secondary-200 sticky top-16 lg:top-28 z-40">
+      <div className="sticky top-16 z-40 border-b border-secondary-200 bg-white">
         <div className="container">
           <div className="flex items-center justify-between py-4">
             <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto scrollbar-hide px-4">
