@@ -5,6 +5,7 @@ import { ShieldCheck, MapPin, Mail } from 'lucide-react'
 
 const footerLinks = {
   explore: [
+    { name: 'Home', href: '/' },
     { name: 'Find Doctors', href: '/doctors' },
     { name: 'Specialties', href: '/specialties' },
     { name: 'Hospitals & Clinics', href: '/hospitals' },

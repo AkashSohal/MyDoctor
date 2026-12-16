@@ -67,7 +67,7 @@ const team: TeamMember[] = [
   { name: 'Akashdeep Singh', initials: 'AS', usn: '3GN24CS009', badge: 'Team Leader' },
   { name: 'Simar Singh', initials: 'SS', usn: '3GN24CS146' },
   { name: 'Amrinder Kaur', initials: 'AK', usn: '3GN24CS017' },
-  { name: 'Anshu Maria Zoya', initials: 'AZ', usn: '3GN24CS023' },
+  { name: 'Anush Maria Zoya', initials: 'AZ', usn: '3GN24CS023' },
 ]
 
 export default function AboutPage() {

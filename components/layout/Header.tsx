@@ -28,6 +28,7 @@ import {
 import { useAuth } from '@/lib/hooks/useAuth'
 
 const navigation = [
+  { name: 'Home', href: '/' },
   { name: 'Doctors', href: '/doctors' },
   { name: 'Specialties', href: '/specialties' },
   { name: 'Hospitals', href: '/hospitals' },
@@ -117,8 +118,8 @@ export function Header() {
           </Link>
         </div>
 
-        {/* Zone 2: Desktop primary navigation (5 concise links, no icons/pills) */}
-        <div className="hidden lg:flex lg:items-center lg:gap-7">
+        {/* Zone 2: Desktop primary navigation (6 concise links, no icons/pills) */}
+        <div className="hidden lg:flex lg:items-center lg:gap-6">
           {navigation.map((item) => {
             const active = isActive(item.href)
             return (

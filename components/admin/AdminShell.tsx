@@ -16,6 +16,7 @@ import {
   ChevronDown,
   ClipboardList,
   HeartPulse,
+  Home,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -293,10 +294,10 @@ export function AdminShell({
           <div className="ml-auto flex items-center gap-3">
             <Link
               href="/"
-              target="_blank"
-              className="hidden text-sm font-medium text-secondary-500 transition-colors hover:text-primary-600 sm:block"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-secondary-600 transition-colors hover:text-primary-600"
             >
-              View site
+              <Home className="h-4 w-4" aria-hidden="true" />
+              <span>Home</span>
             </Link>
 
             <div className="relative">
