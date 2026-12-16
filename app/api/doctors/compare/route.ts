@@ -3,6 +3,8 @@ import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
 import { DOCTOR_SEARCH_COLUMNS } from '@/lib/doctors/columns'
 import { getSafeBio } from '@/lib/utils/doctor'
+import { haversineDistance } from '@/lib/utils'
+import { parseCoords, resolveDoctorCoords } from '@/lib/utils/location'
 
 export const dynamic = 'force-dynamic'
 
@@ -36,9 +38,10 @@ export async function GET(request: NextRequest) {
     }
 
     const uniqueIds = Array.from(new Set(ids))
-    const lat = parseFloat(searchParams.get('lat') || '0')
-    const lng = parseFloat(searchParams.get('lng') || '0')
-    const hasLocation = Boolean(lat && lng)
+    const parsedCoords = parseCoords(searchParams.get('lat'), searchParams.get('lng'))
+    const hasLocation = parsedCoords !== null
+    const lat = parsedCoords?.latitude ?? 0
+    const lng = parsedCoords?.longitude ?? 0
 
     const { data, error } = await supabase
       .from('doctors')
@@ -77,18 +80,14 @@ export async function GET(request: NextRequest) {
         .map((dh) => dh.hospital)
 
       let distance_km: number | undefined
-      if (hasLocation && doctor.latitude && doctor.longitude) {
-        const R = 6371
-        const dLat = ((doctor.latitude - lat) * Math.PI) / 180
-        const dLng = ((doctor.longitude - lng) * Math.PI) / 180
-        const a =
-          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-          Math.cos((lat * Math.PI) / 180) *
-            Math.cos((doctor.latitude * Math.PI) / 180) *
-            Math.sin(dLng / 2) *
-            Math.sin(dLng / 2)
-        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
-        distance_km = Math.round(R * c * 10) / 10
+      if (hasLocation) {
+        const resolved = resolveDoctorCoords(
+          { latitude: doctor.latitude, longitude: doctor.longitude, hospitals },
+          { refLat: lat, refLng: lng }
+        )
+        if (resolved) {
+          distance_km = Math.round(haversineDistance(lat, lng, resolved.latitude, resolved.longitude) * 10) / 10
+        }
       }
 
       return {

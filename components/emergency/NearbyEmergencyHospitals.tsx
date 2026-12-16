@@ -89,7 +89,7 @@ export function NearbyEmergencyHospitals({ hospitals }: NearbyEmergencyHospitals
     }
 
     if (sortMode === 'distance' && hasCoords) {
-      withDistance.sort((a, b) => emergencyFirst(a, b) || (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity))
+      withDistance.sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity) || emergencyFirst(a, b))
     } else if (sortMode === 'emergency') {
       withDistance.sort(
         (a, b) =>
@@ -421,7 +421,7 @@ function HospitalCard({
       </div>
       {!hasCoords && (
         <p className="mt-2 text-xs text-secondary-400">
-          Distance unavailable — set your location to see how far this hospital is.
+          Distance unavailable — coordinates are not listed for this hospital.
         </p>
       )}
     </li>

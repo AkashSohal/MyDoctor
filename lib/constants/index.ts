@@ -24,6 +24,7 @@ export const DISTANCE_FILTERS = [
   { value: 5, label: 'Within 5 km' },
   { value: 10, label: 'Within 10 km' },
   { value: 25, label: 'Within 25 km' },
+  { value: 50, label: 'Within 50 km' },
 ] as const
 
 export const SORT_OPTIONS = [
@@ -94,7 +95,7 @@ export const EXAMPLE_SEARCHES = [
   'Orthopedic doctor',
   'General physician',
   'Dr. Rahul Sharma',
-  'ABC Hospital',
+  'Apollo Hospitals',
 ] as const
 
 export const RATING_ADJUSTMENT = {

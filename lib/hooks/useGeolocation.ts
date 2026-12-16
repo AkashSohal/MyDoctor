@@ -16,9 +16,15 @@ interface GeolocationState {
   loading: boolean
 }
 
+const DEFAULT_GEO_OPTIONS: PositionOptions = {
+  enableHighAccuracy: false,
+  timeout: 10000,
+  maximumAge: 300000,
+}
+
 export function useGeolocation(options: UseGeolocationOptions = {}) {
-  const optionsRef = useRef(options)
-  optionsRef.current = options
+  const optionsRef = useRef<PositionOptions>({ ...DEFAULT_GEO_OPTIONS, ...options })
+  optionsRef.current = { ...DEFAULT_GEO_OPTIONS, ...options }
 
   const [state, setState] = useState<GeolocationState>({
     latitude: null,

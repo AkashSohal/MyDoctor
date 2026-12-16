@@ -11,7 +11,9 @@ import { Select } from '@/components/ui/select'
 import { Doctor } from '@/lib/types'
 import { DISTANCE_FILTERS } from '@/lib/constants'
 import { useDoctorCompare, toCompareDoctor } from '@/lib/hooks/useDoctorCompare'
-import { ArrowRight, Crosshair, RotateCcw, Stethoscope } from 'lucide-react'
+import { geocodeLocation } from '@/lib/utils/geocode'
+import { getSavedLocation, saveLocation, clearSavedLocation } from '@/lib/utils/location'
+import { ArrowRight, Crosshair, Loader2, MapPin, RotateCcw, Stethoscope, X } from 'lucide-react'
 
 interface NearbyDoctorsSpecialty {
   id: string
@@ -58,12 +60,27 @@ export function NearbyDoctors({ specialties }: NearbyDoctorsProps) {
   const { isSelected: isCompared, toggle: toggleCompare } = useDoctorCompare()
   const [filters, setFilters] = React.useState<Filters>(EMPTY_FILTERS)
   const [coords, setCoords] = React.useState<{ lat: number; lng: number } | null>(null)
+  const [locationLabel, setLocationLabel] = React.useState<string | null>(null)
+  const [locationInput, setLocationInput] = React.useState('')
   const [locating, setLocating] = React.useState(false)
-  const [locationMessage, setLocationMessage] = React.useState<string | null>(null)
+  const [geocoding, setGeocoding] = React.useState(false)
+  const [locationMessage, setLocationMessage] = React.useState<{
+    text: string
+    tone: 'neutral' | 'success' | 'warning'
+  } | null>(null)
   const [doctors, setDoctors] = React.useState<Doctor[]>([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const abortRef = React.useRef<AbortController | null>(null)
+  const locationInputRef = React.useRef<HTMLInputElement | null>(null)
+
+  React.useEffect(() => {
+    const saved = getSavedLocation()
+    if (saved) {
+      setCoords({ lat: saved.latitude, lng: saved.longitude })
+      setLocationLabel(saved.label)
+    }
+  }, [])
 
   const fetchDoctors = React.useCallback(async () => {
     abortRef.current?.abort()
@@ -74,7 +91,10 @@ export function NearbyDoctors({ specialties }: NearbyDoctorsProps) {
     setError(null)
 
     try {
-      const params = new URLSearchParams({ per_page: '4', sort_by: 'best_match' })
+      const params = new URLSearchParams({
+        per_page: '4',
+        sort_by: coords ? 'nearest' : 'best_match',
+      })
       if (filters.specialty) params.set('specialty', filters.specialty)
       if (filters.minExperience) params.set('min_experience', filters.minExperience)
       if (filters.maxFee) params.set('max_fee', filters.maxFee)
@@ -113,28 +133,116 @@ export function NearbyDoctors({ specialties }: NearbyDoctorsProps) {
 
   const handleUseMyLocation = () => {
     if (!navigator.geolocation) {
-      setLocationMessage('This browser does not support location sharing.')
+      setLocationMessage({
+        text: 'This browser does not support location sharing. Enter a city, area, or PIN code instead.',
+        tone: 'warning',
+      })
+      locationInputRef.current?.focus()
       return
     }
     setLocating(true)
     setLocationMessage(null)
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        setCoords({ lat: position.coords.latitude, lng: position.coords.longitude })
+        const next = { lat: position.coords.latitude, lng: position.coords.longitude }
+        setCoords(next)
+        setLocationLabel('Current location')
+        setLocationInput('')
+        saveLocation({
+          latitude: next.lat,
+          longitude: next.lng,
+          label: 'Current location',
+          source: 'gps',
+        })
         setLocating(false)
-        setLocationMessage('Sorted and filtered using your current location.')
+        setLocationMessage({
+          text: 'Showing nearest doctors for your current location.',
+          tone: 'success',
+        })
       },
       (err) => {
         setLocating(false)
-        setLocationMessage(
-          err.code === err.PERMISSION_DENIED
-            ? 'Location permission denied. You can still browse all doctors.'
-            : 'Could not read your location. You can still browse all doctors.'
-        )
+        setLocationMessage({
+          text:
+            err.code === err.PERMISSION_DENIED
+              ? 'Location permission denied. Enter a city, area, or PIN code to filter by distance.'
+              : 'Could not detect your location. Enter a city, area, or PIN code to filter by distance.',
+          tone: 'warning',
+        })
+        locationInputRef.current?.focus()
       },
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
     )
   }
+
+  const handleManualLocation = async (event: React.FormEvent) => {
+    event.preventDefault()
+    const trimmed = locationInput.trim()
+    if (trimmed.length < 2 || geocoding) return
+    setGeocoding(true)
+    setLocationMessage(null)
+    const result = await geocodeLocation(trimmed)
+    setGeocoding(false)
+    if (!result) {
+      setLocationMessage({
+        text: `We couldn't find "${trimmed}". Try a city, area name, or PIN code (e.g. Bengaluru, 560076).`,
+        tone: 'warning',
+      })
+      return
+    }
+    const label = result.label || trimmed
+    setCoords({ lat: result.latitude, lng: result.longitude })
+    setLocationLabel(label)
+    setLocationInput('')
+    saveLocation({
+      latitude: result.latitude,
+      longitude: result.longitude,
+      label,
+      source: 'manual',
+    })
+    setLocationMessage({
+      text: `Showing nearest doctors near ${label}.`,
+      tone: 'success',
+    })
+  }
+
+  const handleClearLocation = () => {
+    setCoords(null)
+    setLocationLabel(null)
+    setLocationMessage(null)
+    setFilters((prev) => ({ ...prev, distanceKm: '' }))
+    clearSavedLocation()
+  }
+
+  const handleDistanceChange = (value: string) => {
+    setFilters((prev) => ({ ...prev, distanceKm: value }))
+    if (value && !coords) {
+      setLocationMessage({
+        text: `Enter a city, area, or PIN code — or click "Use my location" — to filter within ${value} km.`,
+        tone: 'warning',
+      })
+      locationInputRef.current?.focus()
+    } else if (!value && locationMessage?.tone === 'warning') {
+      setLocationMessage(null)
+    }
+  }
+
+  const directoryHref = React.useMemo(() => {
+    const params = new URLSearchParams()
+    if (filters.specialty) params.set('specialty', filters.specialty)
+    if (filters.minExperience) params.set('min_experience', filters.minExperience)
+    if (filters.maxFee) params.set('max_fee', filters.maxFee)
+    if (filters.availableToday) params.set('available_today', 'true')
+    if (filters.distanceKm) params.set('distance_km', filters.distanceKm)
+    if (coords) {
+      params.set('lat', coords.lat.toString())
+      params.set('lng', coords.lng.toString())
+      params.set('sort_by', 'nearest')
+      if (locationLabel) params.set('location', locationLabel)
+    }
+    const qs = params.toString()
+    return qs ? `/doctors?${qs}` : '/doctors'
+  }, [filters, coords, locationLabel])
 
   const hasActiveFilters =
     filters.specialty !== '' ||
@@ -158,7 +266,7 @@ export function NearbyDoctors({ specialties }: NearbyDoctorsProps) {
             </p>
           </div>
           <Link
-            href="/doctors"
+            href={directoryHref}
             className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-primary-700 transition-colors duration-150 hover:text-primary-800"
           >
             View all doctors
@@ -209,8 +317,7 @@ export function NearbyDoctors({ specialties }: NearbyDoctorsProps) {
             <Select
               aria-label="Filter by distance"
               value={filters.distanceKm}
-              disabled={!coords}
-              onChange={(e) => setFilters((prev) => ({ ...prev, distanceKm: e.target.value }))}
+              onChange={(e) => handleDistanceChange(e.target.value)}
             >
               <option value="">Any distance</option>
               {DISTANCE_FILTERS.map((f) => (
@@ -222,7 +329,7 @@ export function NearbyDoctors({ specialties }: NearbyDoctorsProps) {
           </div>
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-4">
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4">
               <label className="flex cursor-pointer items-center gap-2 text-sm text-secondary-700">
                 <input
                   type="checkbox"
@@ -248,12 +355,51 @@ export function NearbyDoctors({ specialties }: NearbyDoctorsProps) {
                 )}
                 {coords ? 'Update my location' : 'Use my location'}
               </button>
+
+              {coords && locationLabel ? (
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-primary-200 bg-primary-50 px-2.5 py-1 text-xs font-medium text-primary-800">
+                  <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span className="max-w-[180px] truncate">{locationLabel}</span>
+                  <button
+                    type="button"
+                    onClick={handleClearLocation}
+                    aria-label="Clear selected location"
+                    className="ml-0.5 rounded p-0.5 text-primary-700 hover:bg-primary-100 hover:text-primary-900"
+                  >
+                    <X className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                </span>
+              ) : (
+                <form onSubmit={handleManualLocation} className="flex items-center gap-1.5">
+                  <input
+                    ref={locationInputRef}
+                    type="text"
+                    value={locationInput}
+                    onChange={(e) => setLocationInput(e.target.value)}
+                    placeholder="City, area, or PIN"
+                    aria-label="Enter city, area, or PIN code for distance filter"
+                    className="h-8 w-44 rounded-lg border border-secondary-300 bg-white px-2.5 text-xs text-secondary-900 placeholder:text-secondary-400 focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-600/20"
+                  />
+                  <Button
+                    type="submit"
+                    size="sm"
+                    variant="outline"
+                    disabled={geocoding || locationInput.trim().length < 2}
+                    className="h-8 px-2.5 text-xs"
+                  >
+                    {geocoding ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : 'Set'}
+                  </Button>
+                </form>
+              )}
             </div>
 
             {hasActiveFilters && (
               <button
                 type="button"
-                onClick={() => setFilters(EMPTY_FILTERS)}
+                onClick={() => {
+                  setFilters(EMPTY_FILTERS)
+                  if (locationMessage?.tone === 'warning') setLocationMessage(null)
+                }}
                 className="inline-flex items-center gap-1.5 text-xs font-medium text-secondary-600 transition-colors duration-150 hover:text-secondary-900"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -263,8 +409,17 @@ export function NearbyDoctors({ specialties }: NearbyDoctorsProps) {
           </div>
 
           {locationMessage && (
-            <p className="mt-2 text-xs text-secondary-500" role="status">
-              {locationMessage}
+            <p
+              className={`mt-2 text-xs font-medium ${
+                locationMessage.tone === 'warning'
+                  ? 'text-amber-700'
+                  : locationMessage.tone === 'success'
+                    ? 'text-primary-700'
+                    : 'text-secondary-500'
+              }`}
+              role="status"
+            >
+              {locationMessage.text}
             </p>
           )}
         </div>
@@ -299,12 +454,18 @@ export function NearbyDoctors({ specialties }: NearbyDoctorsProps) {
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               {hasActiveFilters && (
-                <Button variant="outline" onClick={() => setFilters(EMPTY_FILTERS)}>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setFilters(EMPTY_FILTERS)
+                    if (locationMessage?.tone === 'warning') setLocationMessage(null)
+                  }}
+                >
                   Reset filters
                 </Button>
               )}
               <Button asChild>
-                <Link href="/doctors">Open full directory</Link>
+                <Link href={directoryHref}>Open full directory</Link>
               </Button>
             </div>
           </div>
@@ -332,7 +493,7 @@ export function NearbyDoctors({ specialties }: NearbyDoctorsProps) {
             </div>
             <div className="mt-8 flex justify-center">
               <Button size="lg" variant="outline" asChild>
-                <Link href="/doctors">
+                <Link href={directoryHref}>
                   See more doctors
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>

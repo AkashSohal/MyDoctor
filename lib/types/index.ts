@@ -205,6 +205,7 @@ export interface SearchResult {
   page: number
   per_page: number
   has_more: boolean
+  location_required?: boolean
 }
 
 export interface MatchScoreBreakdown {

@@ -3,17 +3,99 @@ import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
 import { DOCTOR_SEARCH_COLUMNS } from '@/lib/doctors/columns'
 import { getSafeBio } from '@/lib/utils/doctor'
+import { haversineDistance } from '@/lib/utils'
+import { isValidCoords, parseCoords, resolveDoctorCoords } from '@/lib/utils/location'
 
 // Search results contain only public directory data (no user/private rows),
 // so responses may be shared-cached briefly at the CDN/edge.
 export const dynamic = 'force-dynamic'
 
 const SEARCH_CACHE_HEADER = 'public, s-maxage=30, stale-while-revalidate=60'
-
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const MAX_IN_MEMORY_ROWS = 500
+
+const SPECIALTY_SYNONYMS: Record<string, string[]> = {
+  cardiology: ['cardiologist'],
+  cardiologist: ['cardiologist'],
+  heart: ['cardiologist'],
+  skin: ['dermatologist'],
+  hair: ['dermatologist'],
+  dermatology: ['dermatologist'],
+  dermatologist: ['dermatologist'],
+  child: ['pediatrician'],
+  children: ['pediatrician'],
+  kids: ['pediatrician'],
+  baby: ['pediatrician'],
+  pediatrics: ['pediatrician'],
+  paediatrics: ['pediatrician'],
+  pediatrician: ['pediatrician'],
+  ortho: ['orthopedic', 'orthopedic-specialist'],
+  orthopedic: ['orthopedic', 'orthopedic-specialist'],
+  orthopedics: ['orthopedic', 'orthopedic-specialist'],
+  bone: ['orthopedic', 'orthopedic-specialist'],
+  bones: ['orthopedic', 'orthopedic-specialist'],
+  joint: ['orthopedic', 'orthopedic-specialist'],
+  eye: ['ophthalmologist'],
+  eyes: ['ophthalmologist'],
+  vision: ['ophthalmologist'],
+  ophthalmology: ['ophthalmologist'],
+  ent: ['ent-specialist'],
+  ear: ['ent-specialist'],
+  nose: ['ent-specialist'],
+  throat: ['ent-specialist'],
+  neuro: ['neurologist'],
+  neurology: ['neurologist'],
+  brain: ['neurologist'],
+  nerve: ['neurologist'],
+  mental: ['psychiatrist'],
+  psychiatry: ['psychiatrist'],
+  dental: ['dentist'],
+  tooth: ['dentist'],
+  teeth: ['dentist'],
+  dentist: ['dentist'],
+  gynecology: ['gynecologist'],
+  gynaecology: ['gynecologist'],
+  gynaecologist: ['gynecologist'],
+  gynecologist: ['gynecologist'],
+  women: ['gynecologist'],
+  pregnancy: ['gynecologist'],
+  gastro: ['gastroenterologist'],
+  gastroenterology: ['gastroenterologist'],
+  stomach: ['gastroenterologist'],
+  lung: ['pulmonologist'],
+  lungs: ['pulmonologist'],
+  chest: ['pulmonologist'],
+  pulmonology: ['pulmonologist'],
+  kidney: ['nephrologist'],
+  nephrology: ['nephrologist'],
+  urology: ['urologist'],
+  cancer: ['oncologist'],
+  oncology: ['oncologist'],
+  diabetes: ['endocrinologist'],
+  thyroid: ['endocrinologist'],
+  endocrinology: ['endocrinologist'],
+  general: ['general-physician'],
+  physician: ['general-physician'],
+  gp: ['general-physician'],
+  fever: ['general-physician'],
+}
 
 function sanitizeQuery(q: string): string {
-  return q.replace(/[,(){}"'\\]/g, ' ').trim().slice(0, 100)
+  return q.replace(/[,(){}"'\\%_]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100)
+}
+
+function parsePositiveInt(raw: string | null, fallback: number, min: number, max: number): number {
+  if (!raw) return fallback
+  const value = Number.parseInt(raw, 10)
+  if (!Number.isFinite(value)) return fallback
+  return Math.min(max, Math.max(min, value))
+}
+
+function parseOptionalNumber(raw: string | null, min: number, max: number): number | null {
+  if (raw === null || raw.trim() === '') return null
+  const value = Number(raw)
+  if (!Number.isFinite(value) || value < min || value > max) return null
+  return value
 }
 
 // Map raw PostgREST/database failures to messages that are safe and useful
@@ -21,7 +103,7 @@ function sanitizeQuery(q: string): string {
 function describeSearchError(error: { message?: string } | null): string {
   const message = (error?.message || '').toLowerCase()
   if (
-    message.includes("could not find the table") ||
+    message.includes('could not find the table') ||
     message.includes('schema cache') ||
     message.includes('does not exist') ||
     message.includes('permission denied') ||
@@ -63,9 +145,8 @@ async function getCachedSpecialties(
 
 /**
  * Resolve a specialty query param to a specialties row id.
- * Accepts a UUID id, a slug (e.g. "general-physician"), or a name (e.g. "Cardiologist").
- * `failed` is true when the lookup itself could not run (e.g. database unreachable),
- * so callers can report an error instead of an empty result.
+ * Accepts a UUID id, a slug (e.g. "general-physician"), a name (e.g. "Cardiologist"),
+ * or a common synonym (e.g. "cardiology", "skin").
  */
 async function resolveSpecialtyId(
   supabase: ReturnType<typeof createClient>,
@@ -85,8 +166,77 @@ async function resolveSpecialtyId(
   if (failed) return { id: null, failed: true }
 
   const target = slugify(specialty)
-  const match = rows.find((s) => slugify(s.name) === target)
-  return { id: match?.id ?? null, failed: false }
+  const exact = rows.find((s) => slugify(s.name) === target)
+  if (exact) return { id: exact.id, failed: false }
+
+  const aliases = SPECIALTY_SYNONYMS[target] ?? []
+  for (const alias of aliases) {
+    const aliasMatch = rows.find((s) => slugify(s.name) === alias || slugify(s.name).includes(alias))
+    if (aliasMatch) return { id: aliasMatch.id, failed: false }
+  }
+
+  return { id: null, failed: false }
+}
+
+/** Find specialty ids that match a free-text query (e.g. "Skin specialist", "Cardiologist near me"). */
+function findMatchingSpecialtyIds(rows: { id: string; name: string }[], rawQuery: string): string[] {
+  const cleaned = rawQuery
+    .toLowerCase()
+    .replace(/\b(near me|nearby|around me|closest|best|doctor|doctors|specialist|specialists|clinic|dr)\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+  if (cleaned.length < 2) return []
+
+  const cleanedSlug = slugify(cleaned)
+  const tokens = cleaned.split(/\s+/).filter((t) => t.length >= 2)
+  const matched = new Set<string>()
+
+  for (const row of rows) {
+    const rowLower = row.name.toLowerCase()
+    const rowSlug = slugify(row.name)
+    if (rowLower.includes(cleaned) || cleaned.includes(rowLower) || rowSlug === cleanedSlug) {
+      matched.add(row.id)
+      continue
+    }
+    for (const token of tokens) {
+      if (token.length >= 4 && rowLower.includes(token)) {
+        matched.add(row.id)
+        break
+      }
+      const aliases = SPECIALTY_SYNONYMS[token]
+      if (aliases && aliases.some((a) => rowSlug === a || rowSlug.includes(a))) {
+        matched.add(row.id)
+        break
+      }
+    }
+  }
+
+  return Array.from(matched)
+}
+
+/** Return current weekday (0=Sun..6=Sat) and HH:MM in Asia/Kolkata so schedules match regardless of server TZ. */
+function getClinicClock(): { today: number; currentTime: string } {
+  const now = new Date()
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Kolkata',
+      weekday: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).formatToParts(now)
+    const weekdayLabel = parts.find((p) => p.type === 'weekday')?.value ?? 'Sun'
+    const hour = (parts.find((p) => p.type === 'hour')?.value ?? '00').replace('24', '00')
+    const minute = parts.find((p) => p.type === 'minute')?.value ?? '00'
+    const dayMap: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }
+    return {
+      today: dayMap[weekdayLabel] ?? now.getDay(),
+      currentTime: `${hour.padStart(2, '0')}:${minute.padStart(2, '0')}`,
+    }
+  } catch {
+    return { today: now.getDay(), currentTime: now.toTimeString().slice(0, 5) }
+  }
 }
 
 function searchResponse(payload: Record<string, unknown>, status = 200) {
@@ -102,28 +252,46 @@ export async function GET(request: NextRequest) {
     const supabase = createClient(cookieStore)
     const searchParams = request.nextUrl.searchParams
 
-    const lat = parseFloat(searchParams.get('lat') || '0')
-    const lng = parseFloat(searchParams.get('lng') || '0')
-    const hasLocation = Boolean(lat && lng)
-    const page = parseInt(searchParams.get('page') || '1')
-    const perPage = parseInt(searchParams.get('per_page') || '20')
+    const parsedCoords = parseCoords(searchParams.get('lat'), searchParams.get('lng'))
+    const hasLocation = parsedCoords !== null
+    const lat = parsedCoords?.latitude ?? 0
+    const lng = parsedCoords?.longitude ?? 0
+
+    const page = parsePositiveInt(searchParams.get('page'), 1, 1, 1000)
+    const perPage = parsePositiveInt(searchParams.get('per_page'), 20, 1, 50)
     const q = sanitizeQuery(searchParams.get('q') || '')
 
-    const specialty = searchParams.get('specialty')
-    const distance = searchParams.get('distance_km') || searchParams.get('distance')
-    const minRating = searchParams.get('min_rating')
-    const minExperience = searchParams.get('min_experience')
+    const specialty = searchParams.get('specialty')?.trim() || null
+    const maxDistance = parseOptionalNumber(
+      searchParams.get('distance_km') ?? searchParams.get('distance'),
+      0.1,
+      500
+    )
+    const minRating = parseOptionalNumber(searchParams.get('min_rating'), 0, 5)
+    const minExperience = parseOptionalNumber(searchParams.get('min_experience'), 0, 100)
+    const maxFee = parseOptionalNumber(searchParams.get('max_fee'), 0, 1_000_000)
     const availableToday = searchParams.get('available_today') === 'true'
     const availableNow = searchParams.get('available_now') === 'true'
-    const hospitalId = searchParams.get('hospital_id')
-    const gender = searchParams.get('gender')
-    const language = searchParams.get('language')
-    const maxFee = searchParams.get('max_fee')
+    const hospitalId = searchParams.get('hospital_id')?.trim() || null
+    const gender = searchParams.get('gender')?.trim() || null
+    const language = searchParams.get('language')?.trim() || null
     const sortBy = searchParams.get('sort_by') || 'best_match'
+
+    const locationRequired = Boolean((maxDistance !== null || sortBy === 'nearest') && !hasLocation)
+
+    // When filtering or sorting by computed fields (distance / availability),
+    // fetch the full matching candidate set (up to MAX_IN_MEMORY_ROWS) before
+    // paginating so nearby or available doctors outside page 1 are never dropped.
+    const needsInMemoryPaging = Boolean(
+      (hasLocation && (maxDistance !== null || sortBy === 'nearest')) ||
+        sortBy === 'available_today' ||
+        availableToday ||
+        availableNow
+    )
 
     let query = supabase
       .from('doctors')
-      .select(DOCTOR_SEARCH_COLUMNS)
+      .select(DOCTOR_SEARCH_COLUMNS, needsInMemoryPaging ? undefined : { count: 'exact' })
       .eq('verification_status', 'verified')
 
     // Hospital filter: resolve through the doctor_hospitals join table
@@ -135,6 +303,7 @@ export async function GET(request: NextRequest) {
           page,
           per_page: perPage,
           has_more: false,
+          location_required: locationRequired,
           message: 'Unknown hospital',
         })
       }
@@ -154,12 +323,13 @@ export async function GET(request: NextRequest) {
           page,
           per_page: perPage,
           has_more: false,
+          location_required: locationRequired,
         })
       }
       query = query.in('id', doctorIds)
     }
 
-    // Specialty filter (UUID, slug, or name)
+    // Specialty filter (UUID, slug, name, or common alias)
     if (specialty) {
       const { id: specialtyId, failed } = await resolveSpecialtyId(supabase, specialty)
       if (failed) {
@@ -175,44 +345,88 @@ export async function GET(request: NextRequest) {
           page,
           per_page: perPage,
           has_more: false,
+          location_required: locationRequired,
           message: `No doctors found for specialty "${specialty}"`,
         })
       }
       query = query.eq('specialization_id', specialtyId)
     }
 
-    // Add rating filter
-    if (minRating) {
-      query = query.gte('rating_average', parseFloat(minRating))
+    if (minRating !== null) {
+      query = query.gte('rating_average', minRating)
     }
 
-    // Add experience filter
-    if (minExperience) {
-      query = query.gte('experience_years', parseInt(minExperience))
+    if (minExperience !== null) {
+      query = query.gte('experience_years', Math.floor(minExperience))
     }
 
-    // Add gender filter
-    if (gender) {
-      query = query.eq('gender', gender)
+    if (gender && ['male', 'female', 'other'].includes(gender.toLowerCase())) {
+      query = query.ilike('gender', gender)
     }
 
-    // Add language filter
     if (language) {
-      query = query.contains('languages', [language])
+      query = query.contains('languages', [language.slice(0, 40)])
     }
 
-    // Add fee filter
-    if (maxFee) {
-      query = query.lte('consultation_fee', parseInt(maxFee))
+    if (maxFee !== null) {
+      query = query.lte('consultation_fee', Math.floor(maxFee))
     }
 
-    // Add text search (doctor name or listed qualifications)
+    // Free-text search: match doctor name, qualifications, matching specialties,
+    // or affiliated verified hospital names.
     if (q) {
-      const escaped = q.replace(/[%_]/g, ' ')
-      query = query.or(`full_name.ilike.%${escaped}%,qualifications.cs.{${escaped}}`)
+      const coreQuery = q
+        .replace(/\b(near me|nearby|around me)\b/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+      const searchTerm = coreQuery || q
+
+      const orClauses = [
+        `full_name.ilike.%${searchTerm}%`,
+        `qualifications.cs.{${searchTerm}}`,
+      ]
+
+      const [{ rows: allSpecialties }, matchedHospitalsRes] = await Promise.all([
+        getCachedSpecialties(supabase),
+        supabase
+          .from('hospitals')
+          .select('id')
+          .eq('verification_status', 'verified')
+          .neq('is_active', false)
+          .ilike('name', `%${searchTerm}%`)
+          .limit(25),
+      ])
+
+      const matchedSpecialtyIds = findMatchingSpecialtyIds(allSpecialties, searchTerm)
+      if (matchedSpecialtyIds.length > 0) {
+        orClauses.push(`specialization_id.in.(${matchedSpecialtyIds.join(',')})`)
+      }
+
+      const matchedHospitalIds = (matchedHospitalsRes.data ?? [])
+        .map((h: { id: string }) => h.id)
+        .filter((id) => UUID_RE.test(id))
+
+      if (matchedHospitalIds.length > 0) {
+        const { data: hospLinks } = await supabase
+          .from('doctor_hospitals')
+          .select('doctor_id')
+          .in('hospital_id', matchedHospitalIds)
+        const matchedDoctorIds = Array.from(
+          new Set(
+            (hospLinks ?? [])
+              .map((l: { doctor_id: string }) => l.doctor_id)
+              .filter((id) => UUID_RE.test(id))
+          )
+        )
+        if (matchedDoctorIds.length > 0) {
+          orClauses.push(`id.in.(${matchedDoctorIds.join(',')})`)
+        }
+      }
+
+      query = query.or(orClauses.join(','))
     }
 
-    // Add sorting that only uses real columns (distance is applied in memory below)
+    // Add sorting that only uses real columns (distance & availability are applied below)
     switch (sortBy) {
       case 'highest_rated':
         query = query.order('rating_average', { ascending: false })
@@ -234,13 +448,10 @@ export async function GET(request: NextRequest) {
         break
     }
 
-    // Apply pagination
     const from = (page - 1) * perPage
     const to = from + perPage - 1
-    query = query.range(from, to)
+    query = needsInMemoryPaging ? query.range(0, MAX_IN_MEMORY_ROWS - 1) : query.range(from, to)
 
-    // PostgREST types the embedded `hospital` relation inconsistently here,
-    // and the in-memory distance fields below are added dynamically.
     const { data: doctors, error, count } = (await query) as unknown as {
       data: any[] | null
       error: { message: string } | null
@@ -252,7 +463,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: describeSearchError(error) }, { status: 500 })
     }
 
-    // Fetch hospitals for the doctors on this page (single query, not N+1)
+    // Fetch hospitals for the fetched doctors (single query, not N+1)
     const doctorIds = doctors?.map((d) => d.id) || []
     let doctorHospitals: Array<{ doctor_id: string; hospital: any }> = []
     if (doctorIds.length > 0) {
@@ -282,71 +493,89 @@ export async function GET(request: NextRequest) {
             .map((dh) => dh.hospital) || [],
       })) || []
 
-    // Calculate distances when the patient's location is known
+    // Calculate distances when the patient's location is known, falling back
+    // to the doctor's nearest verified affiliated hospital when the doctor's
+    // own coordinates are unset.
     const doctorsWithDistance = doctorsWithHospitals.map((doctor) => {
-      if (hasLocation && doctor.latitude && doctor.longitude) {
-        const R = 6371
-        const dLat = ((doctor.latitude - lat) * Math.PI) / 180
-        const dLng = ((doctor.longitude - lng) * Math.PI) / 180
-        const a =
-          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-          Math.cos((lat * Math.PI) / 180) *
-            Math.cos((doctor.latitude * Math.PI) / 180) *
-            Math.sin(dLng / 2) *
-            Math.sin(dLng / 2)
-        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
-        const dist = R * c
-        return { ...doctor, distance_km: Math.round(dist * 10) / 10 }
+      const resolved = resolveDoctorCoords(doctor, {
+        refLat: hasLocation ? lat : undefined,
+        refLng: hasLocation ? lng : undefined,
+        hospitalId,
+      })
+      const withCoords =
+        !isValidCoords(doctor.latitude, doctor.longitude) && resolved
+          ? { ...doctor, latitude: resolved.latitude, longitude: resolved.longitude }
+          : doctor
+
+      if (hasLocation && resolved) {
+        const dist = haversineDistance(lat, lng, resolved.latitude, resolved.longitude)
+        return { ...withCoords, distance_km: Math.round(dist * 10) / 10 }
       }
-      return doctor
+      return withCoords
     })
 
     // Apply distance filter after computation
     let filteredDoctors = doctorsWithDistance
-    if (distance && hasLocation) {
-      const maxDistance = parseFloat(distance)
+    if (maxDistance !== null && hasLocation) {
       filteredDoctors = filteredDoctors.filter(
-        (d) => d.distance_km !== undefined && d.distance_km <= maxDistance
+        (d) => typeof d.distance_km === 'number' && d.distance_km <= maxDistance
       )
     }
 
-    // Nearest-first ordering (computed distance, so it happens in memory)
-    if (sortBy === 'nearest' && hasLocation) {
-      filteredDoctors = [...filteredDoctors].sort(
-        (a, b) => (a.distance_km ?? Infinity) - (b.distance_km ?? Infinity)
-      )
-    }
-
-    const today = new Date().getDay()
-    const currentTime = new Date().toTimeString().slice(0, 5)
-
-    if (availableToday || availableNow) {
-      filteredDoctors = filteredDoctors.filter((doctor) => {
-        const hasAvailability = doctor.availability?.some(
+    const { today, currentTime } = getClinicClock()
+    const isDoctorAvailableToday = (doctor: any) =>
+      Boolean(
+        doctor.availability?.some(
           (a: { day_of_week: number; is_active: boolean }) =>
             a.day_of_week === today && a.is_active
         )
-        if (!hasAvailability) return false
+      )
 
+    if (availableToday || availableNow) {
+      filteredDoctors = filteredDoctors.filter((doctor) => {
+        if (!isDoctorAvailableToday(doctor)) return false
         if (availableNow) {
-          return doctor.availability?.some(
-            (a: { day_of_week: number; is_active: boolean; start_time: string; end_time: string }) =>
-              a.day_of_week === today &&
-              a.is_active &&
-              a.start_time <= currentTime &&
-              a.end_time >= currentTime
+          return Boolean(
+            doctor.availability?.some(
+              (a: { day_of_week: number; is_active: boolean; start_time: string; end_time: string }) =>
+                a.day_of_week === today &&
+                a.is_active &&
+                a.start_time.slice(0, 5) <= currentTime &&
+                a.end_time.slice(0, 5) >= currentTime
+            )
           )
         }
         return true
       })
     }
 
+    if (sortBy === 'nearest' && hasLocation) {
+      filteredDoctors = [...filteredDoctors].sort(
+        (a, b) => (a.distance_km ?? Infinity) - (b.distance_km ?? Infinity)
+      )
+    } else if (sortBy === 'available_today') {
+      filteredDoctors = [...filteredDoctors].sort((a, b) => {
+        const aToday = isDoctorAvailableToday(a) ? 0 : 1
+        const bToday = isDoctorAvailableToday(b) ? 0 : 1
+        return aToday - bToday
+      })
+    }
+
+    const totalCount = needsInMemoryPaging
+      ? filteredDoctors.length
+      : count ?? filteredDoctors.length
+    const pageDoctors = needsInMemoryPaging
+      ? filteredDoctors.slice(from, from + perPage)
+      : filteredDoctors
+    const hasMore = from + pageDoctors.length < totalCount
+
     return searchResponse({
-      doctors: filteredDoctors,
-      total_count: filteredDoctors.length === perPage && count ? count : filteredDoctors.length,
+      doctors: pageDoctors,
+      total_count: totalCount,
       page,
       per_page: perPage,
-      has_more: filteredDoctors.length === perPage,
+      has_more: hasMore,
+      location_required: locationRequired,
     })
   } catch (error) {
     console.error('API Error:', error)

@@ -10,7 +10,7 @@ import { ArrowRight, GitCompare, Trash2, X } from 'lucide-react'
 
 // The comparison tray is a patient-facing tool — keep it out of account,
 // auth and admin surfaces.
-const HIDDEN_PREFIXES = ['/admin', '/dashboard', '/auth', '/doctor']
+const HIDDEN_PREFIXES = ['/admin', '/dashboard', '/auth', '/doctor', '/compare']
 
 export function CompareBar() {
   const { doctors, count, remove, clear } = useDoctorCompare()
@@ -23,7 +23,7 @@ export function CompareBar() {
   }
 
   const canCompare = count >= 2
-  const remaining = MAX_COMPARE_DOCTORS - count
+  const needed = Math.max(1, 2 - count)
 
   return (
     <div
@@ -46,7 +46,7 @@ export function CompareBar() {
                 </span>
               </p>
               <p className="text-xs text-secondary-500">
-                {canCompare ? 'Ready to compare' : `Select ${remaining} more to compare`}
+                {canCompare ? 'Ready to compare' : `Select ${needed} more to compare`}
               </p>
             </div>
           </div>

@@ -36,7 +36,13 @@ function buildSearchParams(
     per_page: PER_PAGE.toString(),
   })
 
-  if (location?.latitude && location?.longitude) {
+  if (
+    location &&
+    typeof location.latitude === 'number' &&
+    typeof location.longitude === 'number' &&
+    Number.isFinite(location.latitude) &&
+    Number.isFinite(location.longitude)
+  ) {
     searchParams.append('lat', location.latitude.toString())
     searchParams.append('lng', location.longitude.toString())
   }
@@ -61,6 +67,7 @@ export function useDoctorSearch(options: UseDoctorSearchOptions = {}) {
   const [error, setError] = useState<string | null>(null)
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(true)
+  const [locationRequired, setLocationRequired] = useState(false)
   const [filters, setFilters] = useState<SearchFilters>(options.initialFilters || {})
   const [searchQuery, setSearchQuery] = useState(options.initialQuery || '')
 
@@ -89,6 +96,7 @@ export function useDoctorSearch(options: UseDoctorSearchOptions = {}) {
     setDoctors(prev => (append ? [...prev, ...result.doctors] : result.doctors))
     setTotalCount(result.total_count)
     setHasMore(result.has_more)
+    setLocationRequired(Boolean(result.location_required))
     setPage(result.page)
   }, [])
 
@@ -151,9 +159,14 @@ export function useDoctorSearch(options: UseDoctorSearchOptions = {}) {
           setDoctors(prev => [...prev, ...result.doctors])
           setTotalCount(result.total_count)
           setHasMore(result.has_more)
+          setLocationRequired(Boolean(result.location_required))
           setPage(result.page)
         } else {
           applyResult(result, false)
+          if (searchCache.size >= 50) {
+            const oldestKey = searchCache.keys().next().value
+            if (oldestKey !== undefined) searchCache.delete(oldestKey)
+          }
           searchCache.set(key, { data: result, at: Date.now() })
           lastFetchKeyRef.current = key
         }
@@ -224,6 +237,7 @@ export function useDoctorSearch(options: UseDoctorSearchOptions = {}) {
     error,
     page,
     hasMore,
+    locationRequired,
     filters,
     searchQuery,
     searchDoctors,

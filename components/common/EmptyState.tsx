@@ -76,23 +76,25 @@ export function NoDoctorsFound({
   const suggestions = []
 
   if (filters?.specialty) {
+    const label = filters.specialty.endsWith('s') ? filters.specialty : `${filters.specialty}s`
     suggestions.push(
       <div key="specialty" className="flex items-center gap-3 text-secondary-600">
         <Stethoscope className="h-5 w-5 text-primary-600 shrink-0" />
         <div>
-          <p className="font-medium">No {filters.specialty}s found</p>
+          <p className="font-medium">No {label} found</p>
           <p className="text-sm">Try a different specialty</p>
         </div>
       </div>
     )
   }
 
-  if (filters?.distance_km && filters.distance_km < 25) {
+  if (filters?.distance_km && filters.distance_km < 50 && onIncreaseDistance) {
     suggestions.push(
       <button
         key="distance"
+        type="button"
         onClick={onIncreaseDistance}
-        className="flex items-center gap-3 text-secondary-600 hover:text-secondary-900 transition-colors"
+        className="flex w-full items-center gap-3 text-secondary-600 hover:text-secondary-900 transition-colors"
       >
         <MapPin className="h-5 w-5 text-primary-600 shrink-0" />
         <div className="text-left">
@@ -106,13 +108,14 @@ export function NoDoctorsFound({
   suggestions.push(
     <button
       key="filters"
+      type="button"
       onClick={onRemoveFilters}
-      className="flex items-center gap-3 text-secondary-600 hover:text-secondary-900 transition-colors"
+      className="flex w-full items-center gap-3 text-secondary-600 hover:text-secondary-900 transition-colors"
     >
       <Filter className="h-5 w-5 text-primary-600 shrink-0" />
       <div className="text-left">
         <p className="font-medium">Remove all filters</p>
-        <p className="text-sm">Show all doctors in the area</p>
+        <p className="text-sm">Show all available doctors</p>
       </div>
     </button>
   )
@@ -121,8 +124,9 @@ export function NoDoctorsFound({
     suggestions.push(
       <button
         key="specialty-browse"
+        type="button"
         onClick={onChangeSpecialty}
-        className="flex items-center gap-3 text-secondary-600 hover:text-secondary-900 transition-colors"
+        className="flex w-full items-center gap-3 text-secondary-600 hover:text-secondary-900 transition-colors"
       >
         <Stethoscope className="h-5 w-5 text-primary-600 shrink-0" />
         <div className="text-left">
@@ -137,8 +141,9 @@ export function NoDoctorsFound({
     suggestions.push(
       <button
         key="location"
+        type="button"
         onClick={onChangeLocation}
-        className="flex items-center gap-3 text-secondary-600 hover:text-secondary-900 transition-colors"
+        className="flex w-full items-center gap-3 text-secondary-600 hover:text-secondary-900 transition-colors"
       >
         <MapPinIcon className="h-5 w-5 text-primary-600 shrink-0" />
         <div className="text-left">

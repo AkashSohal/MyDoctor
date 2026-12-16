@@ -22,12 +22,22 @@ import { Doctor, Hospital, Availability } from '@/lib/types'
 
 const supabase = createClient()
 
+function formatLocalDate(date: Date): string {
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
 export function NewAppointmentContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const doctorId = searchParams.get('doctor')
-  
+  const preferredHospitalId = searchParams.get('hospital')
+
   const [step, setStep] = React.useState(1)
+  const [doctorLoading, setDoctorLoading] = React.useState(Boolean(doctorId))
+  const [doctorError, setDoctorError] = React.useState<string | null>(null)
   const [loading, setLoading] = React.useState(false)
   const [submitError, setSubmitError] = React.useState<string | null>(null)
   const [bookedStatus, setBookedStatus] = React.useState<'pending' | 'confirmed'>('pending')
@@ -46,19 +56,31 @@ export function NewAppointmentContent() {
   })
 
   const loadDoctor = React.useCallback(async () => {
-    const { data } = await supabase
-      .from('doctors')
-      .select(`
-        *,
-        specialization:specialties(name),
-        availability(*)
-      `)
-      .eq('id', doctorId)
-      .eq('verification_status', 'verified')
-      .single()
+    if (!doctorId) {
+      setDoctorLoading(false)
+      setDoctorError('Please choose a doctor before booking an appointment.')
+      return
+    }
+    setDoctorLoading(true)
+    setDoctorError(null)
+    try {
+      const { data, error } = await supabase
+        .from('doctors')
+        .select(`
+          *,
+          specialization:specialties(name),
+          availability(*)
+        `)
+        .eq('id', doctorId)
+        .eq('verification_status', 'verified')
+        .maybeSingle()
 
-    if (data) {
-      // Fetch hospitals via junction table
+      if (error || !data) {
+        setDoctor(null)
+        setDoctorError('We could not find this verified doctor profile. Please pick another doctor.')
+        return
+      }
+
       const { data: doctorHospitals } = await supabase
         .from('doctor_hospitals')
         .select('hospital:hospitals(id, name, address, latitude, longitude, verification_status, is_active)')
@@ -78,26 +100,39 @@ export function NewAppointmentContent() {
             hospital?.verification_status === 'verified' &&
             hospital.is_active !== false
         ) as Hospital[]
-      
+
       setDoctor(data)
       setHospitals(hospitalsList)
       setAvailability(data.availability || [])
-      if (hospitalsList[0]) {
+      const matchedHospital = preferredHospitalId
+        ? hospitalsList.find((h) => h.id === preferredHospitalId)
+        : undefined
+      if (matchedHospital) {
+        setSelectedHospital(matchedHospital.id)
+      } else if (hospitalsList[0]) {
         setSelectedHospital(hospitalsList[0].id)
       }
+    } catch {
+      setDoctor(null)
+      setDoctorError('We could not load doctor details right now. Please try again.')
+    } finally {
+      setDoctorLoading(false)
     }
-  }, [doctorId])
+  }, [doctorId, preferredHospitalId])
 
   React.useEffect(() => {
-    if (doctorId) {
-      loadDoctor()
-    }
-  }, [doctorId, loadDoctor])
+    loadDoctor()
+  }, [loadDoctor])
 
-  const filteredSlots = availability.filter(a => 
-    a.hospital_id === selectedHospital && 
-    a.is_active &&
-    a.day_of_week === new Date(selectedDate).getDay()
+  const selectedDayOfWeek = selectedDate
+    ? new Date(`${selectedDate}T00:00:00`).getDay()
+    : -1
+
+  const filteredSlots = availability.filter(
+    (a) =>
+      a.hospital_id === selectedHospital &&
+      a.is_active &&
+      a.day_of_week === selectedDayOfWeek
   )
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -255,11 +290,24 @@ export function NewAppointmentContent() {
       </div>
 
       <div className="container py-6">
-        {!doctor ? (
+        {doctorLoading ? (
           <Card>
             <CardContent className="p-8 text-center">
               <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary-600 mb-3" />
               <p className="text-secondary-500">Loading doctor details...</p>
+            </CardContent>
+          </Card>
+        ) : !doctor ? (
+          <Card className="mx-auto max-w-xl">
+            <CardContent className="p-8 text-center">
+              <Stethoscope className="mx-auto mb-3 h-10 w-10 text-secondary-400" />
+              <h2 className="text-lg font-semibold text-secondary-900">Select a doctor to book</h2>
+              <p className="mt-1.5 text-sm text-secondary-500">
+                {doctorError || 'Choose a verified doctor from our directory to schedule an appointment.'}
+              </p>
+              <Button asChild className="mt-5">
+                <Link href="/doctors">Browse Doctors</Link>
+              </Button>
             </CardContent>
           </Card>
         ) : (
@@ -283,7 +331,7 @@ export function NewAppointmentContent() {
                         </span>
                         <span className="flex items-center gap-1">
                           <Building2 className="h-4 w-4" />
-                          {doctor.hospitals?.length || 0} hospitals
+                          {hospitals.length} {hospitals.length === 1 ? 'hospital' : 'hospitals'}
                         </span>
                         <span className="flex items-center gap-1">
                           ₹{doctor.consultation_fee} consultation
@@ -310,37 +358,54 @@ export function NewAppointmentContent() {
                   <CardTitle>Select Hospital / Clinic</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-3">
-                    {hospitals.map((hospital) => (
-                      <button
-                        key={hospital.id}
-                        onClick={() => { setSelectedHospital(hospital.id); setStep(3); }}
-                        className={cn(
-                          'w-full p-4 rounded-lg border-2 text-left transition-colors',
-                          selectedHospital === hospital.id
-                            ? 'border-primary-500 bg-primary-50'
-                            : 'border-secondary-200 hover:border-primary-300'
-                        )}
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className={cn(
-                            'w-10 h-10 rounded-lg flex items-center justify-center',
+                  {hospitals.length === 0 ? (
+                    <div className="py-8 text-center">
+                      <Building2 className="mx-auto mb-3 h-10 w-10 text-secondary-300" />
+                      <p className="text-sm text-secondary-500">
+                        This doctor does not have any verified hospital locations listed for booking yet.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {hospitals.map((hospital) => (
+                        <button
+                          key={hospital.id}
+                          type="button"
+                          onClick={() => {
+                            if (selectedHospital !== hospital.id) {
+                              setSelectedDate('')
+                              setSelectedSlot('')
+                            }
+                            setSelectedHospital(hospital.id)
+                            setStep(3)
+                          }}
+                          className={cn(
+                            'w-full p-4 rounded-lg border-2 text-left transition-colors',
                             selectedHospital === hospital.id
-                              ? 'bg-primary-600 text-white'
-                              : 'bg-secondary-100 text-secondary-600'
-                          )}>
-                            <Building2 className="h-5 w-5" />
+                              ? 'border-primary-500 bg-primary-50'
+                              : 'border-secondary-200 hover:border-primary-300'
+                          )}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={cn(
+                              'w-10 h-10 rounded-lg flex items-center justify-center',
+                              selectedHospital === hospital.id
+                                ? 'bg-primary-600 text-white'
+                                : 'bg-secondary-100 text-secondary-600'
+                            )}>
+                              <Building2 className="h-5 w-5" />
+                            </div>
+                            <div>
+                              <h4 className="font-medium text-secondary-900">{hospital.name}</h4>
+                              <p className="text-sm text-secondary-500">{hospital.address}</p>
+                            </div>
                           </div>
-                          <div>
-                            <h4 className="font-medium text-secondary-900">{hospital.name}</h4>
-                            <p className="text-sm text-secondary-500">{hospital.address}</p>
-                          </div>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   <div className="mt-4 flex gap-3">
-                    <Button variant="outline" onClick={() => setStep(1)}>Back</Button>
+                    <Button type="button" variant="outline" onClick={() => setStep(1)}>Back</Button>
                   </div>
                 </CardContent>
               </Card>
@@ -362,20 +427,29 @@ export function NewAppointmentContent() {
                     <div className="grid grid-cols-7 gap-1">
                       {Array.from({ length: 42 }, (_, i) => {
                         const date = new Date()
-                        date.setDate(date.getDate() + i - new Date().getDay())
-                        const dateStr = date.toISOString().split('T')[0]
-                        const isPast = date < new Date(new Date().setHours(0,0,0,0))
+                        date.setHours(0, 0, 0, 0)
+                        date.setDate(date.getDate() + i - date.getDay())
+                        const dateStr = formatLocalDate(date)
+                        const todayStart = new Date()
+                        todayStart.setHours(0, 0, 0, 0)
+                        const isPast = date < todayStart
                         const isSelected = selectedDate === dateStr
-                        const hasSlots = availability.some(a => 
-                          a.hospital_id === selectedHospital && 
-                          a.day_of_week === date.getDay() && 
+                        const hasSlots = availability.some(a =>
+                          a.hospital_id === selectedHospital &&
+                          a.day_of_week === date.getDay() &&
                           a.is_active
                         )
-                        
+
                         return (
                           <button
                             key={dateStr}
-                            onClick={() => !isPast && hasSlots && setSelectedDate(dateStr)}
+                            type="button"
+                            onClick={() => {
+                              if (!isPast && hasSlots) {
+                                if (selectedDate !== dateStr) setSelectedSlot('')
+                                setSelectedDate(dateStr)
+                              }
+                            }}
                             disabled={isPast || !hasSlots}
                             className={cn(
                               'aspect-square rounded-lg text-sm font-medium transition-colors',
@@ -391,9 +465,9 @@ export function NewAppointmentContent() {
                       })}
                     </div>
                   </div>
-                  <div className="flex gap-3">
-                    <Button variant="outline" onClick={() => setStep(2)}>Back</Button>
-                    <Button onClick={() => setStep(4)} disabled={!selectedDate} className="flex-1">
+                  <div className="mt-4 flex gap-3">
+                    <Button type="button" variant="outline" onClick={() => setStep(2)}>Back</Button>
+                    <Button type="button" onClick={() => setStep(4)} disabled={!selectedDate} className="flex-1">
                       Continue
                     </Button>
                   </div>
@@ -409,17 +483,18 @@ export function NewAppointmentContent() {
                 </CardHeader>
                 <CardContent>
                   <p className="text-secondary-500 mb-4">
-                    Available on {selectedDate ? formatDate(selectedDate) : 'selected date'}
+                    Available on {selectedDate ? formatDate(`${selectedDate}T00:00:00`) : 'selected date'}
                   </p>
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {filteredSlots.map((slot) => (
                       <button
                         key={`${slot.start_time}-${slot.end_time}`}
+                        type="button"
                         onClick={() => { setSelectedSlot(slot.start_time); setStep(5); }}
                         className={cn(
                           'p-4 rounded-lg border-2 text-center transition-colors',
                           selectedSlot === slot.start_time
-                            ? 'border-primary-500 bg-primary-50'
+                            ? 'border-primary-600 bg-primary-600 text-white'
                             : 'border-secondary-200 hover:border-primary-300'
                         )}
                       >
@@ -439,8 +514,8 @@ export function NewAppointmentContent() {
                     </div>
                   )}
                   <div className="mt-4 flex gap-3">
-                    <Button variant="outline" onClick={() => setStep(3)}>Back</Button>
-                    <Button onClick={() => setStep(5)} disabled={!selectedSlot} className="flex-1">
+                    <Button type="button" variant="outline" onClick={() => setStep(3)}>Back</Button>
+                    <Button type="button" onClick={() => setStep(5)} disabled={!selectedSlot} className="flex-1">
                       Continue
                     </Button>
                   </div>
@@ -523,7 +598,7 @@ export function NewAppointmentContent() {
                         </div>
                         <div className="flex justify-between">
                           <span className="text-secondary-600">Date</span>
-                          <span className="font-medium">{selectedDate ? formatDate(selectedDate) : '-'}</span>
+                          <span className="font-medium">{selectedDate ? formatDate(`${selectedDate}T00:00:00`) : '-'}</span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-secondary-600">Time</span>
@@ -547,7 +622,7 @@ export function NewAppointmentContent() {
                     )}
 
                     <div className="flex gap-3 pt-4">
-                      <Button variant="outline" onClick={() => setStep(4)}>Back</Button>
+                      <Button type="button" variant="outline" onClick={() => setStep(4)}>Back</Button>
                       <Button type="submit" className="flex-1" loading={loading}>
                         {loading ? 'Booking...' : 'Confirm Appointment'}
                       </Button>
@@ -569,7 +644,7 @@ export function NewAppointmentContent() {
                   </h3>
                   <p className="text-secondary-500 mb-4">
                     Your {bookedStatus === 'confirmed' ? 'appointment' : 'request'} with {formatDoctorName(doctor?.full_name)} for{' '}
-                    {selectedDate ? formatDate(selectedDate) : 'the selected date'} at{' '}
+                    {selectedDate ? formatDate(`${selectedDate}T00:00:00`) : 'the selected date'} at{' '}
                     {selectedSlot ? formatTime(selectedSlot) : 'the selected time'} has been
                     {bookedStatus === 'confirmed' ? ' confirmed.' : ' received.'}
                   </p>
@@ -584,12 +659,12 @@ export function NewAppointmentContent() {
                     </p>
                   )}
                   <div className="flex gap-3 justify-center">
-                    <Link href="/dashboard/patient">
-                      <Button size="lg">View Dashboard</Button>
-                    </Link>
-                    <Link href="/doctors">
-                      <Button variant="outline" size="lg">Book Another</Button>
-                    </Link>
+                    <Button size="lg" asChild>
+                      <Link href="/dashboard/patient">View Dashboard</Link>
+                    </Button>
+                    <Button variant="outline" size="lg" asChild>
+                      <Link href="/doctors">Book Another</Link>
+                    </Button>
                   </div>
                 </CardContent>
               </Card>

@@ -18,7 +18,9 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
+import { toast } from 'sonner'
 import { RatingStars } from '@/components/common/RatingStars'
+import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
 import { HospitalAffiliationsSection } from './HospitalAffiliationsSection'
 import { DoctorProfileEditor } from './DoctorProfileEditor'
 import { DoctorReportsSection } from './DoctorReportsSection'
@@ -69,6 +71,7 @@ export function DoctorDashboardClient({
   } | null>(null)
   const [showAvailabilityModal, setShowAvailabilityModal] = React.useState(false)
   const [editingAvailability, setEditingAvailability] = React.useState<Availability | null>(null)
+  const [deleteAvailId, setDeleteAvailId] = React.useState<string | null>(null)
   const [updatingId, setUpdatingId] = React.useState<string | null>(null)
 
   // Availability modal state
@@ -126,42 +129,79 @@ export function DoctorDashboardClient({
       .from('appointments')
       .update({ status })
       .eq('id', appointmentId)
-    if (!error) {
+    if (error) {
+      toast.error('Could not update appointment status. Please try again.')
+    } else {
       setLocalAppointments(prev => prev.map(a => a.id === appointmentId ? { ...a, status } : a))
+      toast.success(`Appointment marked as ${status}.`)
     }
     setUpdatingId(null)
   }
 
   const handleSaveAvailability = async () => {
     if (!availHospitalId) {
-      setUpdatingId(null)
-      setShowAvailabilityModal(false)
+      toast.error('Please select an affiliated hospital first.')
+      return
+    }
+    if (!availStartTime || !availEndTime || availEndTime <= availStartTime) {
+      toast.error('End time must be later than start time.')
       return
     }
     setUpdatingId('availability')
+    const fullHospital = hospitals.find(h => h.id === availHospitalId)
+    const affiliatedHospital = affiliatedHospitals.find(h => h.id === availHospitalId)
+    const matchedHospital: Hospital | undefined =
+      fullHospital ??
+      (affiliatedHospital
+        ? {
+            id: affiliatedHospital.id,
+            name: affiliatedHospital.name,
+            address: affiliatedHospital.address,
+            latitude: affiliatedHospital.latitude ?? undefined,
+            longitude: affiliatedHospital.longitude ?? undefined,
+            phone: affiliatedHospital.phone ?? undefined,
+            website: affiliatedHospital.website ?? undefined,
+            email: affiliatedHospital.email ?? undefined,
+            image_url: affiliatedHospital.image_url ?? undefined,
+            facilities: affiliatedHospital.facilities ?? undefined,
+            is_active: affiliatedHospital.is_active ?? undefined,
+            city: affiliatedHospital.city ?? undefined,
+            state: affiliatedHospital.state ?? undefined,
+            pin_code: affiliatedHospital.pin_code ?? undefined,
+            hospital_type: affiliatedHospital.hospital_type ?? undefined,
+            verification_status: affiliatedHospital.verification_status ?? undefined,
+            added_by: affiliatedHospital.added_by ?? null,
+            created_at: affiliatedHospital.created_at ?? '',
+          }
+        : undefined)
+
     if (editingAvailability) {
       const { error } = await supabase
         .from('availability')
         .update({
-          day_of_week: parseInt(availDay),
+          day_of_week: parseInt(availDay, 10),
           start_time: availStartTime,
           end_time: availEndTime,
           hospital_id: availHospitalId,
         })
         .eq('id', editingAvailability.id)
-      if (!error) {
-        setLocalAvailability(prev => prev.map(a =>
-          a.id === editingAvailability.id
-            ? { ...a, day_of_week: parseInt(availDay), start_time: availStartTime, end_time: availEndTime, hospital_id: availHospitalId, hospital: hospitals.find(h => h.id === availHospitalId) }
-            : a
-        ))
+      if (error) {
+        toast.error('Could not update schedule. Please try again.')
+        setUpdatingId(null)
+        return
       }
+      setLocalAvailability(prev => prev.map(a =>
+        a.id === editingAvailability.id
+          ? { ...a, day_of_week: parseInt(availDay, 10), start_time: availStartTime, end_time: availEndTime, hospital_id: availHospitalId, hospital: matchedHospital }
+          : a
+      ))
+      toast.success('Schedule updated.')
     } else {
       const { data, error } = await supabase
         .from('availability')
         .insert({
           doctor_id: doctor.id,
-          day_of_week: parseInt(availDay),
+          day_of_week: parseInt(availDay, 10),
           start_time: availStartTime,
           end_time: availEndTime,
           hospital_id: availHospitalId,
@@ -169,23 +209,32 @@ export function DoctorDashboardClient({
         })
         .select()
         .single()
-      if (!error && data) {
-        setLocalAvailability(prev => [...prev, { ...data, hospital: hospitals.find(h => h.id === availHospitalId) }])
+      if (error || !data) {
+        toast.error('Could not add schedule. Please try again.')
+        setUpdatingId(null)
+        return
       }
+      setLocalAvailability(prev => [...prev, { ...data, hospital: matchedHospital }])
+      toast.success('Schedule added.')
     }
     setShowAvailabilityModal(false)
     setEditingAvailability(null)
     setUpdatingId(null)
   }
 
-  const handleDeleteAvailability = async (id: string) => {
-    if (!confirm('Delete this schedule?')) return
+  const handleConfirmDeleteAvailability = async () => {
+    if (!deleteAvailId) return
+    const id = deleteAvailId
     setUpdatingId(id)
     const { error } = await supabase.from('availability').delete().eq('id', id)
-    if (!error) {
+    if (error) {
+      toast.error('Could not delete schedule. Please try again.')
+    } else {
       setLocalAvailability(prev => prev.filter(a => a.id !== id))
+      toast.success('Schedule deleted.')
     }
     setUpdatingId(null)
+    setDeleteAvailId(null)
   }
 
   const getStatusBadge = (status: string) => {
@@ -261,11 +310,11 @@ export function DoctorDashboardClient({
                 Upcoming
               </p>
               <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-secondary-900 sm:text-3xl">
-                {localAppointments.filter(
-                  (a) =>
-                    a.status === 'confirmed' &&
-                    a.appointment_date >= new Date().toISOString().split('T')[0]
-                ).length}
+                {localAppointments.filter((a) => {
+                  const now = new Date()
+                  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+                  return a.status === 'confirmed' && a.appointment_date >= todayStr
+                }).length}
               </p>
             </div>
             <div className="border-l border-secondary-200 p-4 sm:p-5 lg:border-l-0">
@@ -551,10 +600,10 @@ export function DoctorDashboardClient({
                               <Badge variant="outline">{slot.hospital?.name}</Badge>
                             </div>
                             <div className="flex gap-2">
-                              <Button variant="ghost" size="sm" onClick={() => { setEditingAvailability(slot); setShowAvailabilityModal(true) }}>
+                              <Button variant="ghost" size="sm" aria-label="Edit schedule" onClick={() => { setEditingAvailability(slot); setShowAvailabilityModal(true) }}>
                                 <Edit className="h-4 w-4" />
                               </Button>
-                              <Button variant="ghost" size="sm" className="text-red-600 hover:bg-red-50" onClick={() => handleDeleteAvailability(slot.id)} disabled={updatingId === slot.id}>
+                              <Button variant="ghost" size="sm" aria-label="Delete schedule" className="text-red-600 hover:bg-red-50" onClick={() => setDeleteAvailId(slot.id)} disabled={updatingId === slot.id}>
                                 <Trash2 className="h-4 w-4" />
                               </Button>
                             </div>
@@ -652,6 +701,16 @@ export function DoctorDashboardClient({
           </Card>
         </div>
       )}
+      <ConfirmDialog
+        open={Boolean(deleteAvailId)}
+        title="Delete this schedule?"
+        description="Patients will no longer see this weekly time slot when booking."
+        confirmLabel="Delete schedule"
+        variant="destructive"
+        loading={Boolean(deleteAvailId && updatingId === deleteAvailId)}
+        onConfirm={handleConfirmDeleteAvailability}
+        onCancel={() => setDeleteAvailId(null)}
+      />
     </div>
   )
 }

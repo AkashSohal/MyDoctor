@@ -11,7 +11,9 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Avatar } from '@/components/ui/avatar'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
+import { toast } from 'sonner'
 import { RatingStars } from '@/components/common/RatingStars'
+import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
 import { MedicalReportDetailModal } from '@/components/reports/MedicalReportDetailModal'
 import { PatientReportsSection } from './PatientReportsSection'
 import {
@@ -45,8 +47,13 @@ export function PatientDashboardClient({
   const [viewingReport, setViewingReport] = React.useState<MedicalReport | null>(null)
   const [reportAppointmentFilter, setReportAppointmentFilter] = React.useState<string | null>(null)
   const [updatingId, setUpdatingId] = React.useState<string | null>(null)
+  const [cancelTargetId, setCancelTargetId] = React.useState<string | null>(null)
   const [localUpcoming, setLocalUpcoming] = React.useState(upcomingAppointments)
   const [localSaved, setLocalSaved] = React.useState(savedDoctors)
+
+  const activeUpcomingCount = localUpcoming.filter(
+    (a) => a.status !== 'cancelled' && a.status !== 'rejected'
+  ).length
 
   React.useEffect(() => {
     setLocalUpcoming(upcomingAppointments)
@@ -68,21 +75,29 @@ export function PatientDashboardClient({
            !reviews.some(r => r.appointment_id === appointment.id)
   }
 
-  const handleCancelAppointment = async (appointmentId: string) => {
-    if (!confirm('Cancel this appointment?')) return
+  const handleConfirmCancelAppointment = async () => {
+    if (!cancelTargetId) return
+    const appointmentId = cancelTargetId
     setUpdatingId(appointmentId)
     const { error } = await supabase.from('appointments').update({ status: 'cancelled' }).eq('id', appointmentId)
-    if (!error) {
+    if (error) {
+      toast.error('Could not cancel this appointment. Please try again.')
+    } else {
       setLocalUpcoming(prev => prev.map(a => a.id === appointmentId ? { ...a, status: 'cancelled' } : a))
+      toast.success('Appointment cancelled.')
     }
     setUpdatingId(null)
+    setCancelTargetId(null)
   }
 
   const handleRemoveSaved = async (doctorId: string) => {
     setUpdatingId(doctorId)
     const { error } = await supabase.from('saved_doctors').delete().eq('doctor_id', doctorId).eq('patient_id', user.id)
-    if (!error) {
+    if (error) {
+      toast.error('Could not remove saved doctor. Please try again.')
+    } else {
       setLocalSaved(prev => prev.filter(d => d.id !== doctorId))
+      toast.success('Doctor removed from saved list.')
     }
     setUpdatingId(null)
   }
@@ -140,8 +155,8 @@ export function PatientDashboardClient({
                 Welcome back, {user.full_name || 'Patient'}
               </h1>
               <p className="mt-1.5 text-sm text-primary-100">
-                {upcomingAppointments.length > 0
-                  ? `You have ${upcomingAppointments.length} upcoming appointment${upcomingAppointments.length > 1 ? 's' : ''}.`
+                {activeUpcomingCount > 0
+                  ? `You have ${activeUpcomingCount} upcoming appointment${activeUpcomingCount > 1 ? 's' : ''}.`
                   : 'Browse verified specialists, manage visits, and view shared medical reports.'}
               </p>
             </div>
@@ -169,7 +184,7 @@ export function PatientDashboardClient({
                 Upcoming
               </p>
               <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-secondary-900 sm:text-3xl">
-                {upcomingAppointments.filter((a) => a.status === 'confirmed').length}
+                {activeUpcomingCount}
               </p>
             </div>
             <div className="border-l border-secondary-200 p-4 sm:p-5 lg:border-l-0">
@@ -185,7 +200,7 @@ export function PatientDashboardClient({
                 Saved
               </p>
               <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-secondary-900 sm:text-3xl">
-                {savedDoctors.length}
+                {localSaved.length}
               </p>
             </div>
             <div className="border-l border-secondary-200 p-4 sm:border-l-0 sm:p-5">
@@ -241,9 +256,9 @@ export function PatientDashboardClient({
                   <Calendar className="mx-auto h-12 w-12 text-secondary-300 mb-3" />
                   <h3 className="text-lg font-medium text-secondary-900 mb-1">No upcoming appointments</h3>
                   <p className="text-secondary-500 mb-4">Book your first appointment with a verified doctor</p>
-                  <Link href="/doctors">
-                    <Button>Find Doctors</Button>
-                  </Link>
+                  <Button asChild>
+                    <Link href="/doctors">Find Doctors</Link>
+                  </Button>
                 </CardContent>
               </Card>
             ) : (
@@ -283,7 +298,7 @@ export function PatientDashboardClient({
                           {getStatusBadge(appointment.status)}
                           {renderAppointmentReportAction(appointment.id)}
                           {appointment.status === 'pending' && (
-                            <Button variant="outline" size="sm" onClick={() => handleCancelAppointment(appointment.id)} disabled={updatingId === appointment.id}>
+                            <Button variant="outline" size="sm" onClick={() => setCancelTargetId(appointment.id)} disabled={updatingId === appointment.id}>
                               Cancel
                             </Button>
                           )}
@@ -334,12 +349,12 @@ export function PatientDashboardClient({
                           {getStatusBadge(appointment.status)}
                           {renderAppointmentReportAction(appointment.id)}
                           {canReview(appointment) && (
-                            <Link href={`/doctors/${appointment.doctor_id}`}>
-                              <Button size="sm">
+                            <Button size="sm" asChild>
+                              <Link href={`/doctors/${appointment.doctor_id}?tab=reviews`}>
                                 <Star className="h-4 w-4 mr-2 fill-amber-500 text-amber-500" />
                                 Write Review
-                              </Button>
-                            </Link>
+                              </Link>
+                            </Button>
                           )}
                         </div>
                       </div>
@@ -367,9 +382,9 @@ export function PatientDashboardClient({
                   <Heart className="mx-auto h-12 w-12 text-secondary-300 mb-3" />
                   <h3 className="text-lg font-medium text-secondary-900 mb-1">No saved doctors yet</h3>
                   <p className="text-secondary-500 mb-4">Save doctors to easily compare and book later</p>
-                  <Link href="/doctors">
-                    <Button>Find Doctors</Button>
-                  </Link>
+                  <Button asChild>
+                    <Link href="/doctors">Find Doctors</Link>
+                  </Button>
                 </CardContent>
               </Card>
             ) : (
@@ -397,7 +412,7 @@ export function PatientDashboardClient({
                                 {doctor.rating_average.toFixed(1)}
                               </span>
                             )}
-                            {doctor.distance_km && (
+                            {doctor.distance_km != null && (
                               <span className="flex items-center gap-1">
                                 <MapPin className="h-3 w-3" />
                                 {doctor.distance_km.toFixed(1)} km
@@ -407,10 +422,10 @@ export function PatientDashboardClient({
                         </div>
                       </div>
                       <div className="mt-3 flex gap-2">
-                        <Link href={`/doctors/${doctor.id}`}>
-                          <Button variant="outline" size="sm" className="flex-1">View</Button>
-                        </Link>
-                        <Button variant="ghost" size="sm" onClick={() => handleRemoveSaved(doctor.id)} disabled={updatingId === doctor.id}>
+                        <Button variant="outline" size="sm" className="flex-1" asChild>
+                          <Link href={`/doctors/${doctor.id}`}>View</Link>
+                        </Button>
+                        <Button variant="ghost" size="sm" aria-label={`Remove ${formatDoctorName(doctor.full_name)} from saved doctors`} onClick={() => handleRemoveSaved(doctor.id)} disabled={updatingId === doctor.id}>
                           <X className="h-4 w-4" />
                         </Button>
                       </div>
@@ -474,6 +489,16 @@ export function PatientDashboardClient({
         report={viewingReport}
         onClose={() => setViewingReport(null)}
         fallbackPatientName={user.full_name}
+      />
+      <ConfirmDialog
+        open={Boolean(cancelTargetId)}
+        title="Cancel this appointment?"
+        description="The doctor will be notified that your request was cancelled."
+        confirmLabel="Cancel appointment"
+        variant="destructive"
+        loading={Boolean(cancelTargetId && updatingId === cancelTargetId)}
+        onConfirm={handleConfirmCancelAppointment}
+        onCancel={() => setCancelTargetId(null)}
       />
     </div>
   )

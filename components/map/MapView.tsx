@@ -1,9 +1,11 @@
 'use client'
 
 import * as React from 'react'
-import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from 'react-leaflet'
+import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
-import { cn } from '@/lib/utils'
+import { cn, formatDistance } from '@/lib/utils'
+import { formatDoctorName, getSpecializationName } from '@/lib/utils/doctor'
+import { isValidCoords, resolveDoctorCoords } from '@/lib/utils/location'
 import { Doctor } from '@/lib/types'
 import { MapPin, Stethoscope, Star, Building2 } from 'lucide-react'
 import L from 'leaflet'
@@ -13,7 +15,6 @@ const markerIconUrl = new URL('leaflet/dist/images/marker-icon.png', import.meta
 const markerIcon2xUrl = new URL('leaflet/dist/images/marker-icon-2x.png', import.meta.url).href
 const markerShadowUrl = new URL('leaflet/dist/images/marker-shadow.png', import.meta.url).href
 
-// Fix Leaflet marker icons
 const DefaultIcon = L.icon({
   iconUrl: markerIconUrl,
   iconRetinaUrl: markerIcon2xUrl,
@@ -23,6 +24,7 @@ const DefaultIcon = L.icon({
   popupAnchor: [1, -34],
   shadowSize: [41, 41],
 })
+L.Marker.prototype.options.icon = DefaultIcon
 
 const DoctorIcon = L.divIcon({
   className: 'doctor-marker',
@@ -69,65 +71,87 @@ const HospitalIcon = L.divIcon({
   popupAnchor: [0, -32],
 })
 
-interface DoctorMarkerProps {
-  doctor: Doctor
-  onClick: () => void
-  selected?: boolean
+function MapRecenter({ center, zoom }: { center: [number, number]; zoom: number }) {
+  const map = useMap()
+  React.useEffect(() => {
+    map.setView(center, zoom)
+  }, [map, center[0], center[1], zoom]) // eslint-disable-line react-hooks/exhaustive-deps
+  return null
 }
 
-function DoctorMarker({ doctor, onClick, selected }: DoctorMarkerProps) {
-  const position: [number, number] = doctor.latitude && doctor.longitude 
-    ? [doctor.latitude, doctor.longitude] 
-    : [0, 0]
+interface DoctorMarkerProps {
+  doctor: Doctor
+  coords: { latitude: number; longitude: number }
+  onClick?: () => void
+  onGetDirections?: () => void
+}
 
-  if (!doctor.latitude || !doctor.longitude) return null
-
+function DoctorMarker({ doctor, coords, onClick, onGetDirections }: DoctorMarkerProps) {
   return (
-    <Marker position={position} icon={selected ? DoctorIcon : DoctorIcon}>
-      <Popup
-        autoClose={false}
-        closeOnClick={false}
-        className="doctor-popup"
-      >
-        <div className="p-2 min-w-[200px]" onClick={onClick}>
-          <div className="flex items-start gap-2">
-            <div className="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center flex-shrink-0">
-              <Stethoscope className="h-5 w-5 text-primary-600" />
+    <Marker position={[coords.latitude, coords.longitude]} icon={DoctorIcon}>
+      <Popup autoClose={false} closeOnClick={false} className="doctor-popup">
+        <div className="min-w-[210px] p-2.5">
+          <div className="flex items-start gap-2.5">
+            <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-primary-100">
+              <Stethoscope className="h-4 w-4 text-primary-700" />
             </div>
-            <div className="flex-1 min-w-0">
-              <h4 className="font-semibold text-secondary-900 truncate">{doctor.full_name}</h4>
-              <p className="text-sm text-secondary-500 truncate">{doctor.specialization?.name || 'Specialist'}</p>
-              <div className="flex items-center gap-2 mt-1 text-xs text-secondary-500">
+            <div className="min-w-0 flex-1">
+              <h4 className="truncate font-semibold text-secondary-900">
+                {formatDoctorName(doctor.full_name)}
+              </h4>
+              <p className="truncate text-xs text-secondary-500">
+                {getSpecializationName(doctor)}
+              </p>
+              <div className="mt-1 flex items-center gap-2 text-xs text-secondary-500">
                 {doctor.rating_average > 0 && (
                   <span className="flex items-center gap-1">
                     <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
                     {doctor.rating_average.toFixed(1)}
                   </span>
                 )}
-                {doctor.distance_km && (
+                {doctor.distance_km != null && (
                   <span className="flex items-center gap-1">
                     <MapPin className="h-3 w-3" />
-                    {doctor.distance_km.toFixed(1)} km
+                    {formatDistance(doctor.distance_km)}
                   </span>
                 )}
               </div>
               {doctor.hospitals && doctor.hospitals.length > 0 && (
-                <p className="mt-1 text-xs text-secondary-500 truncate">
-                  <Building2 className="inline h-3 w-3 mr-1" />
+                <p className="mt-1 truncate text-xs text-secondary-500">
+                  <Building2 className="mr-1 inline h-3 w-3" />
                   {doctor.hospitals[0].name}
                 </p>
               )}
             </div>
           </div>
-          <button
-            onClick={(e) => {
-              e.stopPropagation()
-              onClick()
-            }}
-            className="mt-2 w-full text-xs text-primary-600 hover:text-primary-700 font-medium"
-          >
-            View Profile
-          </button>
+          {(onClick || onGetDirections) && (
+            <div className="mt-2.5 flex items-center gap-2 border-t border-secondary-100 pt-2">
+              {onClick && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onClick()
+                  }}
+                  className="flex-1 text-center text-xs font-semibold text-primary-700 hover:text-primary-800"
+                >
+                  View Profile
+                </button>
+              )}
+              {onGetDirections && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onGetDirections()
+                  }}
+                  className="flex-1 text-center text-xs font-medium text-secondary-600 hover:text-secondary-900"
+                >
+                  Directions
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </Popup>
     </Marker>
@@ -139,7 +163,8 @@ interface MapViewProps {
   userLocation?: { lat: number; lng: number } | null
   hospitals?: { id: string; name: string; latitude: number; longitude: number }[]
   selectedDoctorId?: string
-  onDoctorClick: (doctor: Doctor) => void
+  onDoctorClick?: (doctor: Doctor) => void
+  onHospitalClick?: (hospitalId: string) => void
   onGetDirections?: (doctor: Doctor) => void
   className?: string
   height?: string
@@ -149,95 +174,132 @@ export function MapView({
   doctors,
   userLocation,
   hospitals = [],
-  selectedDoctorId,
   onDoctorClick,
+  onHospitalClick,
   onGetDirections,
   className,
   height = '500px',
 }: MapViewProps) {
-  const [mapCenter, setMapCenter] = React.useState<[number, number]>([12.9716, 77.5946])
-  const [mapZoom, setMapZoom] = React.useState(12)
+  const doctorPoints = React.useMemo(
+    () =>
+      doctors
+        .map((doctor) => ({
+          doctor,
+          coords: resolveDoctorCoords(doctor, {
+            refLat: userLocation?.lat,
+            refLng: userLocation?.lng,
+          }),
+        }))
+        .filter(
+          (item): item is { doctor: Doctor; coords: { latitude: number; longitude: number } } =>
+            item.coords !== null
+        ),
+    [doctors, userLocation?.lat, userLocation?.lng]
+  )
 
-  const mapEvents = useMapEvents({
-    moveend: () => {
-      // This will be called when the map moves
-      // We can't easily access the map instance here, so we'll skip updating center/zoom
-    },
-  })
+  const validHospitals = React.useMemo(
+    () => hospitals.filter((h) => isValidCoords(h.latitude, h.longitude)),
+    [hospitals]
+  )
 
-  React.useEffect(() => {
-    if (userLocation) {
-      setMapCenter([userLocation.lat, userLocation.lng])
-    } else if (doctors.length > 0) {
-      const validDoctors = doctors.filter(d => d.latitude && d.longitude)
-      if (validDoctors.length > 0) {
-        const avgLat = validDoctors.reduce((sum, d) => sum + (d.latitude || 0), 0) / validDoctors.length
-        const avgLng = validDoctors.reduce((sum, d) => sum + (d.longitude || 0), 0) / validDoctors.length
-        setMapCenter([avgLat, avgLng])
-      }
+  const hasUserLocation = Boolean(
+    userLocation && isValidCoords(userLocation.lat, userLocation.lng)
+  )
+
+  const mapCenter = React.useMemo<[number, number]>(() => {
+    if (hasUserLocation && userLocation) {
+      return [userLocation.lat, userLocation.lng]
     }
-  }, [userLocation, doctors])
+    if (doctorPoints.length > 0) {
+      const avgLat =
+        doctorPoints.reduce((sum, p) => sum + p.coords.latitude, 0) / doctorPoints.length
+      const avgLng =
+        doctorPoints.reduce((sum, p) => sum + p.coords.longitude, 0) / doctorPoints.length
+      return [avgLat, avgLng]
+    }
+    if (validHospitals.length > 0) {
+      return [validHospitals[0].latitude, validHospitals[0].longitude]
+    }
+    return [12.9716, 77.5946]
+  }, [hasUserLocation, userLocation, doctorPoints, validHospitals])
+
+  const mapZoom = hasUserLocation || doctorPoints.length === 1 ? 13 : 12
 
   return (
-    <div className={cn('rounded-xl overflow-hidden border border-secondary-200', className)} style={{ height }}>
+    <div
+      className={cn('overflow-hidden rounded-xl border border-secondary-200', className)}
+      style={{ height }}
+    >
       <MapContainer
         center={mapCenter}
         zoom={mapZoom}
         scrollWheelZoom={true}
         style={{ width: '100%', height: '100%' }}
       >
+        <MapRecenter center={mapCenter} zoom={mapZoom} />
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        
-        {userLocation && (
+
+        {hasUserLocation && userLocation && (
           <Marker position={[userLocation.lat, userLocation.lng]} icon={UserIcon}>
             <Popup>
               <div className="p-2">
-                <p className="font-medium text-secondary-900">Your Location</p>
+                <p className="text-sm font-medium text-secondary-900">Your Location</p>
               </div>
             </Popup>
           </Marker>
         )}
 
-        {hospitals.map((hospital) => (
+        {validHospitals.map((hospital) => (
           <Marker
             key={hospital.id}
             position={[hospital.latitude, hospital.longitude]}
             icon={HospitalIcon}
           >
             <Popup>
-              <div className="p-2 min-w-[180px]">
+              <div className="min-w-[180px] p-2">
                 <h4 className="font-semibold text-secondary-900">{hospital.name}</h4>
-                <button
-                  onClick={() => {}}
-                  className="mt-2 text-xs text-primary-600 hover:text-primary-700"
-                >
-                  View Hospital
-                </button>
+                {onHospitalClick ? (
+                  <button
+                    type="button"
+                    onClick={() => onHospitalClick(hospital.id)}
+                    className="mt-2 text-xs font-semibold text-primary-700 hover:text-primary-800"
+                  >
+                    View Hospital
+                  </button>
+                ) : (
+                  <a
+                    href={`/hospitals/${encodeURIComponent(hospital.id)}`}
+                    className="mt-2 inline-block text-xs font-semibold text-primary-700 hover:text-primary-800"
+                  >
+                    View Hospital
+                  </a>
+                )}
               </div>
             </Popup>
           </Marker>
         ))}
 
-        {doctors.map((doctor) => (
+        {doctorPoints.map(({ doctor, coords }) => (
           <DoctorMarker
             key={doctor.id}
             doctor={doctor}
-            selected={doctor.id === selectedDoctorId}
-            onClick={() => onDoctorClick(doctor)}
+            coords={coords}
+            onClick={onDoctorClick ? () => onDoctorClick(doctor) : undefined}
+            onGetDirections={onGetDirections ? () => onGetDirections(doctor) : undefined}
           />
         ))}
       </MapContainer>
-      
+
       <style jsx global>{`
         .doctor-marker-inner {
           width: 36px;
           height: 36px;
           border-radius: 50%;
           background: white;
-          border: 3px solid #22c55e;
+          border: 3px solid #1f6157;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -246,10 +308,10 @@ export function MapView({
         }
         .doctor-marker:hover .doctor-marker-inner {
           transform: scale(1.1);
-          box-shadow: 0 4px 16px rgba(34, 197, 94, 0.4);
+          box-shadow: 0 4px 16px rgba(31, 97, 87, 0.35);
         }
         .doctor-marker-icon {
-          color: #22c55e;
+          color: #1f6157;
         }
         .user-marker-inner {
           position: relative;
@@ -260,7 +322,7 @@ export function MapView({
           position: absolute;
           inset: 0;
           border-radius: 50%;
-          background: #22c55e;
+          background: #1f6157;
           animation: pulse 2s infinite;
           opacity: 0.6;
         }
@@ -268,7 +330,7 @@ export function MapView({
           position: absolute;
           inset: 4px;
           border-radius: 50%;
-          background: #22c55e;
+          background: #1f6157;
           border: 3px solid white;
         }
         @keyframes pulse {
@@ -309,12 +371,16 @@ export function MiniMap({
   doctor: Doctor
   className?: string
 }) {
-  if (!doctor.latitude || !doctor.longitude) return null
+  const coords = resolveDoctorCoords(doctor)
+  if (!coords) return null
 
   return (
-    <div className={cn('rounded-xl overflow-hidden border border-secondary-200', className)} style={{ height: '200px' }}>
+    <div
+      className={cn('overflow-hidden rounded-xl border border-secondary-200', className)}
+      style={{ height: '200px' }}
+    >
       <MapContainer
-        center={[doctor.latitude, doctor.longitude]}
+        center={[coords.latitude, coords.longitude]}
         zoom={15}
         scrollWheelZoom={false}
         style={{ width: '100%', height: '100%' }}
@@ -323,7 +389,7 @@ export function MiniMap({
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        <Marker position={[doctor.latitude, doctor.longitude]} icon={DoctorIcon} />
+        <Marker position={[coords.latitude, coords.longitude]} icon={DoctorIcon} />
       </MapContainer>
     </div>
   )

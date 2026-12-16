@@ -2,15 +2,19 @@
 
 import * as React from 'react'
 import dynamic from 'next/dynamic'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { formatCurrency, formatDistance, cn } from '@/lib/utils'
+import { toast } from 'sonner'
+import { formatDate, formatDistance, haversineDistance, cn } from '@/lib/utils'
 import { RatingStars } from '@/components/common/RatingStars'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Avatar } from '@/components/ui/avatar'
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
-import { MapPin, Clock, Calendar, Stethoscope, Heart, Building2, Shield, CheckCircle, Star, Phone, Mail, ExternalLink, ArrowRight, Award, Languages, GraduationCap, Briefcase, Info, AlertCircle, Share2, Bookmark, GitCompare } from 'lucide-react'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Textarea } from '@/components/ui/textarea'
+import { Label } from '@/components/ui/label'
+import { MapPin, Clock, Calendar, Stethoscope, Heart, Building2, CheckCircle, Star, Phone, Award, Languages, GraduationCap, Briefcase, Info, GitCompare, X, Loader2 } from 'lucide-react'
 import { Doctor } from '@/lib/types'
 import { ScrollReveal } from '@/components/common/ScrollReveal'
 import {
@@ -19,6 +23,7 @@ import {
   getDoctorDescription,
   getSpecializationName,
 } from '@/lib/utils/doctor'
+import { formatTelHref, getSavedLocation, isValidCoords, resolveDoctorCoords } from '@/lib/utils/location'
 import { useDoctorCompare } from '@/lib/hooks/useDoctorCompare'
 
 // Leaflet is heavy (~150 kB) — load it only when the map section is rendered,
@@ -33,15 +38,156 @@ const MapView = dynamic(
   }
 )
 
-interface DoctorProfileClientProps {
-  doctor: Doctor
+export interface PublicDoctorReview {
+  id: string
+  rating: number
+  review_text: string | null
+  is_verified: boolean
+  created_at: string
+  patient_name: string | null
 }
 
-export function DoctorProfileClient({ doctor }: DoctorProfileClientProps) {
+interface DoctorProfileClientProps {
+  doctor: Doctor
+  initialReviews?: PublicDoctorReview[]
+}
+
+const VALID_TABS = new Set(['overview', 'availability', 'hospitals', 'reviews', 'map'])
+
+export function DoctorProfileClient({ doctor, initialReviews = [] }: DoctorProfileClientProps) {
   const router = useRouter()
   const [activeTab, setActiveTab] = React.useState('overview')
   const [selectedHospital, setSelectedHospital] = React.useState<string | null>(null)
+  const [userLocation, setUserLocation] = React.useState<{ lat: number; lng: number } | null>(null)
+  const [reviewModalOpen, setReviewModalOpen] = React.useState(false)
+  const [reviewChecking, setReviewChecking] = React.useState(false)
+  const [reviewSubmitting, setReviewSubmitting] = React.useState(false)
+  const [reviewGateMessage, setReviewGateMessage] = React.useState<string | null>(null)
+  const [reviewNeedsLogin, setReviewNeedsLogin] = React.useState(false)
+  const [eligibleAppointmentId, setEligibleAppointmentId] = React.useState<string | null>(null)
+  const [reviewRating, setReviewRating] = React.useState(5)
+  const [reviewText, setReviewText] = React.useState('')
+  const [reviewUserId, setReviewUserId] = React.useState<string | null>(null)
   const { isSelected: isCompared, toggle: toggleCompare } = useDoctorCompare()
+
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const tab = params.get('tab')
+    if (tab && VALID_TABS.has(tab)) {
+      setActiveTab(tab)
+    }
+    const saved = getSavedLocation()
+    if (saved) {
+      setUserLocation({ lat: saved.latitude, lng: saved.longitude })
+    }
+  }, [])
+
+  const doctorCoords = React.useMemo(
+    () =>
+      resolveDoctorCoords(doctor, {
+        refLat: userLocation?.lat,
+        refLng: userLocation?.lng,
+      }),
+    [doctor, userLocation?.lat, userLocation?.lng]
+  )
+
+  const computedDistance = React.useMemo(() => {
+    if (doctor.distance_km != null) return doctor.distance_km
+    if (!userLocation || !doctorCoords) return null
+    return Math.round(
+      haversineDistance(userLocation.lat, userLocation.lng, doctorCoords.latitude, doctorCoords.longitude) * 10
+    ) / 10
+  }, [doctor.distance_km, userLocation, doctorCoords])
+
+  const primaryTelHref = formatTelHref(doctor.hospitals?.[0]?.phone)
+  const directionsHref = doctorCoords
+    ? `https://www.google.com/maps/dir/?api=1&destination=${doctorCoords.latitude},${doctorCoords.longitude}`
+    : null
+
+  const handleOpenReviewModal = async () => {
+    setReviewModalOpen(true)
+    setReviewChecking(true)
+    setReviewGateMessage(null)
+    setReviewNeedsLogin(false)
+    setEligibleAppointmentId(null)
+    setReviewRating(5)
+    setReviewText('')
+
+    try {
+      const { createClient } = await import('@/utils/supabase/client')
+      const supabase = createClient()
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) {
+        setReviewNeedsLogin(true)
+        setReviewGateMessage('Sign in to your patient account to leave a verified review.')
+        return
+      }
+      setReviewUserId(user.id)
+
+      const [{ data: completedAppts }, { data: existingReviews }] = await Promise.all([
+        supabase
+          .from('appointments')
+          .select('id, appointment_date')
+          .eq('doctor_id', doctor.id)
+          .eq('patient_id', user.id)
+          .eq('status', 'completed')
+          .order('appointment_date', { ascending: false }),
+        supabase
+          .from('reviews')
+          .select('appointment_id')
+          .eq('doctor_id', doctor.id)
+          .eq('patient_id', user.id),
+      ])
+
+      const reviewedIds = new Set((existingReviews ?? []).map((r) => r.appointment_id))
+      const eligible = (completedAppts ?? []).find((a) => !reviewedIds.has(a.id))
+      if (!eligible) {
+        setReviewGateMessage(
+          (completedAppts?.length ?? 0) > 0
+            ? 'You have already submitted a review for each completed appointment with this doctor.'
+            : 'Only patients with a completed appointment can submit a review for this doctor.'
+        )
+        return
+      }
+      setEligibleAppointmentId(eligible.id)
+    } catch {
+      setReviewGateMessage('Could not verify your appointment history right now. Please try again.')
+    } finally {
+      setReviewChecking(false)
+    }
+  }
+
+  const handleSubmitReview = async (event: React.FormEvent) => {
+    event.preventDefault()
+    if (!eligibleAppointmentId || !reviewUserId || reviewSubmitting) return
+    setReviewSubmitting(true)
+    try {
+      const { createClient } = await import('@/utils/supabase/client')
+      const supabase = createClient()
+      const { error } = await supabase.from('reviews').insert({
+        doctor_id: doctor.id,
+        patient_id: reviewUserId,
+        appointment_id: eligibleAppointmentId,
+        rating: Math.min(5, Math.max(1, Math.round(reviewRating))),
+        review_text: reviewText.trim().slice(0, 1500) || null,
+        is_verified: true,
+      })
+      if (error) {
+        toast.error(
+          error.code === '23505'
+            ? 'You have already submitted a review for this appointment.'
+            : 'Could not submit your review. Please try again.'
+        )
+        return
+      }
+      toast.success('Thank you! Your review was submitted for moderation.')
+      setReviewModalOpen(false)
+    } catch {
+      toast.error('Could not submit your review. Please try again.')
+    } finally {
+      setReviewSubmitting(false)
+    }
+  }
 
   const specializationName = getSpecializationName(doctor)
   const description = getDoctorDescription(doctor)
@@ -135,10 +281,10 @@ export function DoctorProfileClient({ doctor }: DoctorProfileClientProps) {
                   <RatingStars rating={doctor.rating_average} size="md" showValue maxRating={5} />
                   <span className="text-white/80 text-sm">({doctor.rating_count} reviews)</span>
                 </div>
-                {doctor.distance_km && (
+                {computedDistance != null && (
                   <span className="flex items-center gap-1.5 text-white/90 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-xl text-sm">
                     <MapPin className="h-4 w-4" />
-                    {formatDistance(doctor.distance_km)} away
+                    {formatDistance(computedDistance)} away
                   </span>
                 )}
                 <span className="flex items-center gap-1.5 text-white/90 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-xl text-sm font-semibold">
@@ -171,30 +317,52 @@ export function DoctorProfileClient({ doctor }: DoctorProfileClientProps) {
                 <Calendar className="h-5 w-5 mr-2" />
                 Book Appointment
               </Button>
-              <Button 
-                size="lg" 
-                variant="outline" 
-                disabled={!doctor.latitude || !doctor.longitude}
-                onClick={() => window.open(`https://maps.google.com/?daddr=${doctor.latitude},${doctor.longitude}`, '_blank')}
-                className="bg-transparent border-white/30 text-white hover:bg-white/10"
-              >
-                <MapPin className="mr-2 h-4 w-4" />
-                Directions
-              </Button>
-              <Button 
-                size="lg" 
-                variant="ghost" 
-                disabled={!doctor.hospitals?.[0]?.phone}
-                onClick={() => {
-                  const phone = doctor.hospitals?.[0]?.phone || ''
-                  const formattedPhone = phone.startsWith('+') ? phone : `+91${phone}`
-                  window.open(`tel:${formattedPhone}`, '_self')
-                }}
-                className="text-white hover:bg-white/10"
-              >
-                <Phone className="mr-2 h-4 w-4" />
-                Call
-              </Button>
+              {directionsHref ? (
+                <Button
+                  size="lg"
+                  variant="outline"
+                  asChild
+                  className="bg-transparent border-white/30 text-white hover:bg-white/10"
+                >
+                  <a href={directionsHref} target="_blank" rel="noopener noreferrer">
+                    <MapPin className="mr-2 h-4 w-4" />
+                    Directions
+                  </a>
+                </Button>
+              ) : (
+                <Button
+                  size="lg"
+                  variant="outline"
+                  disabled
+                  className="bg-transparent border-white/30 text-white hover:bg-white/10"
+                >
+                  <MapPin className="mr-2 h-4 w-4" />
+                  Directions
+                </Button>
+              )}
+              {primaryTelHref ? (
+                <Button
+                  size="lg"
+                  variant="ghost"
+                  asChild
+                  className="text-white hover:bg-white/10"
+                >
+                  <a href={primaryTelHref}>
+                    <Phone className="mr-2 h-4 w-4" />
+                    Call
+                  </a>
+                </Button>
+              ) : (
+                <Button
+                  size="lg"
+                  variant="ghost"
+                  disabled
+                  className="text-white hover:bg-white/10"
+                >
+                  <Phone className="mr-2 h-4 w-4" />
+                  Call
+                </Button>
+              )}
               <Button
                 size="lg"
                 variant="ghost"
@@ -359,10 +527,10 @@ export function DoctorProfileClient({ doctor }: DoctorProfileClientProps) {
                         <span className="text-secondary-700">Available today</span>
                       </li>
                     )}
-                    {doctor.distance_km && (
+                    {computedDistance != null && (
                       <li className="flex items-start gap-3 p-3 rounded-xl bg-white/60">
                         <CheckCircle className="h-5 w-5 text-green-600 flex-shrink-0 mt-0.5" />
-                        <span className="text-secondary-700">{formatDistance(doctor.distance_km)} from your location</span>
+                        <span className="text-secondary-700">{formatDistance(computedDistance)} from your location</span>
                       </li>
                     )}
                   </ul>
@@ -450,10 +618,15 @@ export function DoctorProfileClient({ doctor }: DoctorProfileClientProps) {
                           <Building2 className="h-7 w-7 text-white" />
                         </div>
                         <div>
-                          <h3 className="font-semibold text-secondary-900 text-lg">{hospital.name}</h3>
+                          <Link
+                            href={`/hospitals/${encodeURIComponent(hospital.id)}`}
+                            className="font-semibold text-secondary-900 text-lg hover:text-primary-700 transition-colors"
+                          >
+                            {hospital.name}
+                          </Link>
                           <p className="text-secondary-500 text-sm">{hospital.address}</p>
                           {hospital.phone && (
-                            <a href={`tel:${hospital.phone}`} className="text-primary-600 hover:text-primary-700 text-sm flex items-center gap-1 mt-2 font-medium">
+                            <a href={formatTelHref(hospital.phone) ?? `tel:${hospital.phone}`} className="text-primary-600 hover:text-primary-700 text-sm flex items-center gap-1 mt-2 font-medium">
                               <Phone className="h-4 w-4" />
                               {hospital.phone}
                             </a>
@@ -466,30 +639,49 @@ export function DoctorProfileClient({ doctor }: DoctorProfileClientProps) {
                           <Calendar className="h-4 w-4" />
                           {selectedHospital === hospital.id ? 'Hide Schedule' : 'View Schedule'}
                         </Button>
-                        <Button variant="outline" size="sm" onClick={() => window.open(`https://maps.google.com/?daddr=${hospital.latitude},${hospital.longitude}`, '_blank')} className="gap-1.5">
-                          <MapPin className="h-4 w-4" />
-                          Directions
-                        </Button>
+                        {isValidCoords(hospital.latitude, hospital.longitude) ? (
+                          <Button variant="outline" size="sm" asChild className="gap-1.5">
+                            <a
+                              href={`https://www.google.com/maps/dir/?api=1&destination=${hospital.latitude},${hospital.longitude}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              <MapPin className="h-4 w-4" />
+                              Directions
+                            </a>
+                          </Button>
+                        ) : (
+                          <Button variant="outline" size="sm" disabled className="gap-1.5">
+                            <MapPin className="h-4 w-4" />
+                            Directions
+                          </Button>
+                        )}
                       </div>
                     </div>
                   </div>
 
-                  {selectedHospital === hospital.id && (
-                    <div className="border-t border-secondary-100 p-5 bg-secondary-50">
-                      <h4 className="font-medium text-secondary-900 mb-4">Weekly Schedule at {hospital.name}</h4>
-                      <div className="grid gap-2 sm:grid-cols-2">
-                        {doctor.availability
-                          ?.filter(a => a.hospital_id === hospital.id && a.is_active)
-                          .sort((a, b) => a.day_of_week - b.day_of_week)
-                          .map((slot) => (
-                            <div key={`${slot.day_of_week}-${slot.start_time}`} className="flex items-center justify-between p-3 rounded-xl bg-white">
-                              <span className="font-medium text-secondary-900">{getDayName(slot.day_of_week)}</span>
-                              <span className="text-secondary-600 text-sm">{slot.start_time} - {slot.end_time}</span>
-                            </div>
-                          ))}
+                  {selectedHospital === hospital.id && (() => {
+                    const hospSlots = (doctor.availability ?? [])
+                      .filter(a => a.hospital_id === hospital.id && a.is_active)
+                      .sort((a, b) => a.day_of_week - b.day_of_week)
+                    return (
+                      <div className="border-t border-secondary-100 p-5 bg-secondary-50">
+                        <h4 className="font-medium text-secondary-900 mb-4">Weekly Schedule at {hospital.name}</h4>
+                        {hospSlots.length === 0 ? (
+                          <p className="text-sm text-secondary-500">No weekly hours published for this hospital yet.</p>
+                        ) : (
+                          <div className="grid gap-2 sm:grid-cols-2">
+                            {hospSlots.map((slot) => (
+                              <div key={`${slot.day_of_week}-${slot.start_time}`} className="flex items-center justify-between p-3 rounded-xl bg-white">
+                                <span className="font-medium text-secondary-900">{getDayName(slot.day_of_week)}</span>
+                                <span className="text-secondary-600 text-sm">{slot.start_time} - {slot.end_time}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
-                    </div>
-                  )}
+                    )
+                  })()}
                 </CardContent>
               </Card>
             ))}
@@ -511,7 +703,7 @@ export function DoctorProfileClient({ doctor }: DoctorProfileClientProps) {
           <div className="space-y-6 max-w-4xl">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-semibold text-secondary-900">Patient Reviews</h2>
-              <Button variant="outline" size="sm" className="gap-1.5">
+              <Button variant="outline" size="sm" onClick={handleOpenReviewModal} className="gap-1.5">
                 Write a Review
               </Button>
             </div>
@@ -547,9 +739,35 @@ export function DoctorProfileClient({ doctor }: DoctorProfileClientProps) {
             </Card>
 
             <div className="space-y-4">
-              <p className="text-secondary-500 text-center py-12">
-                Individual reviews would appear here. Patients can review after completed appointments.
-              </p>
+              {initialReviews.length === 0 ? (
+                <p className="text-secondary-500 text-center py-12">
+                  No published written reviews yet. Patients can submit a review after completing an appointment.
+                </p>
+              ) : (
+                initialReviews.map((review) => (
+                  <Card key={review.id} className="border-0 shadow-card">
+                    <CardContent className="p-5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <Avatar fallback={review.patient_name || 'Patient'} size="sm" />
+                          <div>
+                            <p className="text-sm font-semibold text-secondary-900">
+                              {review.patient_name || 'Verified Patient'}
+                            </p>
+                            <p className="text-xs text-secondary-500">{formatDate(review.created_at)}</p>
+                          </div>
+                        </div>
+                        <RatingStars rating={review.rating} size="sm" showValue maxRating={5} />
+                      </div>
+                      {review.review_text && (
+                        <p className="mt-3 text-sm leading-relaxed text-secondary-600 whitespace-pre-wrap">
+                          {review.review_text}
+                        </p>
+                      )}
+                    </CardContent>
+                  </Card>
+                ))
+              )}
             </div>
           </div>
         )}
@@ -559,16 +777,18 @@ export function DoctorProfileClient({ doctor }: DoctorProfileClientProps) {
             <h2 className="text-xl font-semibold text-secondary-900 mb-4">Location & Directions</h2>
             <Card className="border-0 shadow-card overflow-hidden">
               <MapView
-                doctors={[doctor]}
-                userLocation={null}
-                hospitals={(doctor.hospitals || []).filter(h => h.latitude && h.longitude).map(h => ({
-                  id: h.id,
-                  name: h.name,
-                  latitude: h.latitude!,
-                  longitude: h.longitude!,
-                }))}
+                doctors={[computedDistance != null ? { ...doctor, distance_km: computedDistance } : doctor]}
+                userLocation={userLocation}
+                hospitals={(doctor.hospitals || [])
+                  .filter((h) => isValidCoords(h.latitude, h.longitude))
+                  .map((h) => ({
+                    id: h.id,
+                    name: h.name,
+                    latitude: h.latitude as number,
+                    longitude: h.longitude as number,
+                  }))}
                 selectedDoctorId={doctor.id}
-                onDoctorClick={() => {}}
+                onHospitalClick={(hospitalId) => router.push(`/hospitals/${hospitalId}`)}
                 height="500px"
               />
             </Card>
@@ -586,6 +806,114 @@ export function DoctorProfileClient({ doctor }: DoctorProfileClientProps) {
           </p>
         </div>
       </div>
+      {reviewModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-secondary-900/50 p-4 backdrop-blur-sm"
+          onClick={() => setReviewModalOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="write-review-title"
+            className="w-full max-w-md rounded-2xl border border-secondary-200 bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 id="write-review-title" className="text-lg font-semibold text-secondary-900">
+                  Write a review
+                </h3>
+                <p className="mt-0.5 text-sm text-secondary-500">
+                  {formatDoctorName(doctor.full_name)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReviewModalOpen(false)}
+                aria-label="Close review dialog"
+                className="rounded-lg p-1 text-secondary-400 hover:bg-secondary-100 hover:text-secondary-700"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {reviewChecking ? (
+              <div className="flex items-center justify-center gap-2 py-10 text-sm text-secondary-500">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Checking your appointment history...
+              </div>
+            ) : reviewGateMessage ? (
+              <div className="mt-4 space-y-4">
+                <p className="text-sm leading-relaxed text-secondary-600">{reviewGateMessage}</p>
+                <div className="flex justify-end gap-2">
+                  <Button type="button" variant="outline" onClick={() => setReviewModalOpen(false)}>
+                    Close
+                  </Button>
+                  {reviewNeedsLogin && (
+                    <Button type="button" asChild>
+                      <Link href={`/auth/login?redirect=${encodeURIComponent(`/doctors/${doctor.id}?tab=reviews`)}`}>
+                        Sign in
+                      </Link>
+                    </Button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmitReview} className="mt-4 space-y-4">
+                <div>
+                  <Label className="mb-1.5 block">Rating</Label>
+                  <div className="flex items-center gap-1.5">
+                    {[1, 2, 3, 4, 5].map((value) => (
+                      <button
+                        key={value}
+                        type="button"
+                        onClick={() => setReviewRating(value)}
+                        aria-label={`Rate ${value} out of 5`}
+                        className="rounded-md p-1 transition-transform hover:scale-110"
+                      >
+                        <Star
+                          className={cn(
+                            'h-6 w-6',
+                            value <= reviewRating
+                              ? 'fill-amber-500 text-amber-500'
+                              : 'text-secondary-300'
+                          )}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <Label htmlFor="review-text" className="mb-1.5 block">
+                    Your experience (optional)
+                  </Label>
+                  <Textarea
+                    id="review-text"
+                    value={reviewText}
+                    onChange={(e) => setReviewText(e.target.value)}
+                    rows={4}
+                    maxLength={1500}
+                    placeholder="Share how your visit went..."
+                  />
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setReviewModalOpen(false)}
+                    disabled={reviewSubmitting}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" loading={reviewSubmitting}>
+                    Submit review
+                  </Button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

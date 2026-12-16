@@ -17,6 +17,7 @@ import {
   getNextAvailableSlot,
   getSpecializationName,
 } from '@/lib/utils/doctor'
+import { getSavedLocation, saveLocation } from '@/lib/utils/location'
 import { useDoctorCompare, MAX_COMPARE_DOCTORS } from '@/lib/hooks/useDoctorCompare'
 import type { Doctor } from '@/lib/types'
 import {
@@ -209,6 +210,11 @@ export function CompareClient() {
   // Reuse an already-granted location silently so distances can be shown
   // without prompting the user again.
   React.useEffect(() => {
+    const saved = getSavedLocation()
+    if (saved) {
+      setCoords({ latitude: saved.latitude, longitude: saved.longitude })
+      return
+    }
     if (typeof navigator === 'undefined' || !navigator.geolocation) return
     const permissions = (navigator as unknown as { permissions?: Permissions }).permissions
     if (!permissions?.query) return
@@ -289,7 +295,9 @@ export function CompareClient() {
     setLocating(true)
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        setCoords({ latitude: position.coords.latitude, longitude: position.coords.longitude })
+        const next = { latitude: position.coords.latitude, longitude: position.coords.longitude }
+        setCoords(next)
+        saveLocation({ ...next, label: 'Current location', source: 'gps' })
         setLocating(false)
       },
       () => {

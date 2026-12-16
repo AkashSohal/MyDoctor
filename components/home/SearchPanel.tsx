@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { geocodeLocation } from '@/lib/utils/geocode'
+import { saveLocation, clearSavedLocation } from '@/lib/utils/location'
+import { cn } from '@/lib/utils'
 import { Search, MapPin, Loader2, Crosshair, AlertCircle } from 'lucide-react'
 
 export interface SearchPanelSpecialty {
@@ -44,9 +46,16 @@ export function SearchPanel({ specialties, className }: SearchPanelProps) {
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        setCoordinates({
+        const nextCoords = {
           lat: position.coords.latitude,
           lng: position.coords.longitude,
+        }
+        setCoordinates(nextCoords)
+        saveLocation({
+          latitude: nextCoords.lat,
+          longitude: nextCoords.lng,
+          label: 'Current location',
+          source: 'gps',
         })
         setGeoStatus('granted')
         setGeoMessage('Using your current location')
@@ -76,23 +85,35 @@ export function SearchPanel({ specialties, className }: SearchPanelProps) {
     try {
       let coords = coordinates
 
-      if (locationText.trim() && !coords) {
-        const result = await geocodeLocation(locationText)
+      let resolvedLabel = locationText.trim()
+
+      if (resolvedLabel && !coords) {
+        const result = await geocodeLocation(resolvedLabel)
         if (!result) {
           setLocationError(
-            `We couldn't find "${locationText.trim()}". Try a PIN code, a different area name, or use My Location.`
+            `We couldn't find "${resolvedLabel}". Try a PIN code, a different area name, or use My Location.`
           )
           setSubmitting(false)
           return
         }
         coords = { lat: result.latitude, lng: result.longitude }
+        resolvedLabel = result.label || resolvedLabel
+      }
+
+      if (coords) {
+        saveLocation({
+          latitude: coords.lat,
+          longitude: coords.lng,
+          label: resolvedLabel || 'Current location',
+          source: geoStatus === 'granted' && !resolvedLabel ? 'gps' : 'manual',
+        })
       }
 
       const params = new URLSearchParams()
       const trimmedQuery = query.trim()
       if (trimmedQuery) params.set('q', trimmedQuery)
       if (specialty) params.set('specialty', specialty)
-      if (locationText.trim()) params.set('location', locationText.trim())
+      if (resolvedLabel) params.set('location', resolvedLabel)
       if (coords) {
         params.set('lat', coords.lat.toString())
         params.set('lng', coords.lng.toString())
@@ -129,9 +150,15 @@ export function SearchPanel({ specialties, className }: SearchPanelProps) {
                 type="text"
                 value={locationText}
                 onChange={(e) => {
-                  setLocationText(e.target.value)
+                  const next = e.target.value
+                  setLocationText(next)
                   setLocationError(null)
-                  if (e.target.value.trim()) setCoordinates(null)
+                  if (geoStatus !== 'idle') {
+                    setGeoStatus('idle')
+                    setGeoMessage(null)
+                  }
+                  setCoordinates(null)
+                  if (!next.trim()) clearSavedLocation()
                 }}
                 placeholder="City, area, or PIN code"
                 autoComplete="address-level2"
@@ -144,7 +171,12 @@ export function SearchPanel({ specialties, className }: SearchPanelProps) {
                 size="icon"
                 onClick={handleUseMyLocation}
                 disabled={geoStatus === 'locating'}
-                className="h-11 w-11 shrink-0 bg-white text-secondary-700 hover:text-primary-700"
+                className={cn(
+                  'h-11 w-11 shrink-0 bg-white',
+                  geoStatus === 'granted'
+                    ? 'border-primary-600 text-primary-700 bg-primary-50'
+                    : 'text-secondary-700 hover:text-primary-700'
+                )}
                 title="Use my current location"
                 aria-label="Use my current location"
               >

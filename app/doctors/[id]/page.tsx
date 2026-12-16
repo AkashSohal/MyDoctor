@@ -61,21 +61,44 @@ async function fetchDoctorProfile(id: string) {
     )
 
   const { doctor_hospitals: _junction, ...doctor } = data
-  return { ...doctor, hospitals } as Doctor
+
+  const { data: reviewsData } = await supabase
+    .from('reviews')
+    .select(
+      'id, rating, communication_rating, professionalism_rating, waiting_time_rating, overall_experience_rating, review_text, is_verified, created_at, patient:profiles(full_name)'
+    )
+    .eq('doctor_id', id)
+    .eq('status', 'published')
+    .order('created_at', { ascending: false })
+    .limit(50)
+
+  const reviews = (reviewsData ?? []).map((row: any) => ({
+    id: row.id as string,
+    rating: Number(row.rating) || 0,
+    review_text: typeof row.review_text === 'string' ? row.review_text : null,
+    is_verified: Boolean(row.is_verified),
+    created_at: row.created_at as string,
+    patient_name: Array.isArray(row.patient)
+      ? row.patient[0]?.full_name ?? null
+      : row.patient?.full_name ?? null,
+  }))
+
+  return { doctor: { ...doctor, hospitals } as Doctor, reviews }
 }
 
 // Cached per doctor id so generateMetadata and the page share one DB roundtrip.
 function getDoctorProfile(id: string) {
   return unstable_cache(
     () => fetchDoctorProfile(id),
-    ['doctor-profile', id],
+    ['doctor-profile-v2', id],
     { revalidate: 60, tags: ['doctor', `doctor-${id}`] }
   )()
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params
-  const doctor = await getDoctorProfile(id)
+  const result = await getDoctorProfile(id)
+  const doctor = result?.doctor
 
   if (!doctor) {
     return { title: 'Doctor Not Found | MyDoctor' }
@@ -110,11 +133,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function DoctorProfilePage({ params }: Props) {
   const { id } = await params
-  const doctor = await getDoctorProfile(id)
+  const result = await getDoctorProfile(id)
 
-  if (!doctor) {
+  if (!result?.doctor) {
     notFound()
   }
 
-  return <DoctorProfileClient doctor={doctor} />
+  return <DoctorProfileClient doctor={result.doctor} initialReviews={result.reviews} />
 }

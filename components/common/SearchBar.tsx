@@ -3,14 +3,13 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { Search, MapPin, Loader2 } from 'lucide-react'
-import { useGeolocation } from '@/lib/hooks/useGeolocation'
+import { Search, MapPin, Loader2, Crosshair } from 'lucide-react'
 import { EXAMPLE_SEARCHES } from '@/lib/constants'
 
 interface SearchBarProps {
   value: string
   onChange: (value: string) => void
-  onSearch: () => void
+  onSearch: (query?: string) => void
   placeholder?: string
   location?: { latitude: number; longitude: number } | { lat: number; lng: number } | null
   onUseLocation: () => void
@@ -31,15 +30,11 @@ export function SearchBar({
   compact = false,
 }: SearchBarProps) {
   const [showSuggestions, setShowSuggestions] = React.useState(false)
-  const { getCurrentPosition } = useGeolocation()
 
-  const handleLocationClick = () => {
-    if (location) {
-      onUseLocation()
-    } else {
-      getCurrentPosition()
-      onUseLocation()
-    }
+  const handleSelectSuggestion = (search: string) => {
+    onChange(search)
+    setShowSuggestions(false)
+    onSearch(search)
   }
 
   return (
@@ -58,7 +53,12 @@ export function SearchBar({
             }}
             onFocus={() => setShowSuggestions(true)}
             onBlur={() => setTimeout(() => setShowSuggestions(false), 180)}
-            onKeyDown={(e) => e.key === 'Enter' && onSearch()}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                setShowSuggestions(false)
+                onSearch()
+              }
+            }}
             placeholder={placeholder}
             aria-label={placeholder}
             className={cn(
@@ -67,17 +67,36 @@ export function SearchBar({
             )}
           />
         </div>
+        {compact && (
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            onClick={onUseLocation}
+            disabled={loading}
+            title={location ? 'Update my location' : 'Use my current location'}
+            aria-label={location ? 'Update my location' : 'Use my current location'}
+            className={cn(
+              'h-10 w-10 shrink-0',
+              location ? 'border-primary-600 bg-primary-50 text-primary-700' : 'text-secondary-700'
+            )}
+          >
+            {loading ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Crosshair className="h-4 w-4" aria-hidden="true" />
+            )}
+          </Button>
+        )}
         <Button
           type="button"
-          onClick={onSearch}
-          disabled={loading}
+          onClick={() => {
+            setShowSuggestions(false)
+            onSearch()
+          }}
           className="h-10 px-4"
         >
-          {loading ? (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          ) : (
-            'Search'
-          )}
+          Search
         </Button>
       </div>
 
@@ -85,7 +104,7 @@ export function SearchBar({
         <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-secondary-500">
           <button
             type="button"
-            onClick={handleLocationClick}
+            onClick={onUseLocation}
             disabled={loading}
             className="inline-flex items-center gap-1 font-medium text-primary-700 transition-colors duration-150 hover:text-primary-800 disabled:opacity-50"
           >
@@ -97,10 +116,7 @@ export function SearchBar({
             <button
               key={search}
               type="button"
-              onClick={() => {
-                onChange(search)
-                onSearch()
-              }}
+              onClick={() => handleSelectSuggestion(search)}
               className="text-secondary-600 transition-colors duration-150 hover:text-secondary-900 hover:underline underline-offset-2"
             >
               {search}
@@ -118,10 +134,8 @@ export function SearchBar({
             <button
               key={search}
               type="button"
-              onClick={() => {
-                onChange(search)
-                onSearch()
-              }}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => handleSelectSuggestion(search)}
               className="w-full rounded-md px-2.5 py-2 text-left text-sm text-secondary-700 transition-colors duration-150 hover:bg-secondary-50 hover:text-secondary-900"
             >
               {search}
