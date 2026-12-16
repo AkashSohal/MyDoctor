@@ -1,5 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import {
+  PLACEHOLDER_SUPABASE_KEY,
+  PLACEHOLDER_SUPABASE_URL,
+  createMockSupabaseFetch,
+} from "./mock";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -11,12 +16,11 @@ export const createClient = (cookieStore: Awaited<ReturnType<typeof cookies>>) =
     if (!warnedMissingConfig) {
       warnedMissingConfig = true;
       console.warn(
-        "[MyDoctor] Supabase environment variables are missing (NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY). Server data access is unavailable until they are set."
+        "[MyDoctor] Supabase environment variables are missing (NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY). Using offline mock fallback until they are set."
       );
     }
-    // Placeholder values keep API routes from crashing on import; queries fail
-    // as normal PostgREST errors which each route already handles.
-    return createServerClient("https://invalid.supabase.co", "missing-publishable-key", {
+    return createServerClient(PLACEHOLDER_SUPABASE_URL, PLACEHOLDER_SUPABASE_KEY, {
+      global: { fetch: createMockSupabaseFetch() },
       cookies: {
         getAll() {
           return cookieStore.getAll();

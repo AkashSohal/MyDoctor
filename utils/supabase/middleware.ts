@@ -1,5 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
+import {
+  PLACEHOLDER_SUPABASE_KEY,
+  PLACEHOLDER_SUPABASE_URL,
+  createMockSupabaseFetch,
+} from "./mock";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -11,8 +16,13 @@ export function createClient(request: NextRequest) {
     },
   });
 
-  const supabase = createServerClient(supabaseUrl!, supabaseKey!, {
-    cookies: {
+  const isConfigured = Boolean(supabaseUrl && supabaseKey);
+  const supabase = createServerClient(
+    supabaseUrl || PLACEHOLDER_SUPABASE_URL,
+    supabaseKey || PLACEHOLDER_SUPABASE_KEY,
+    {
+      ...(isConfigured ? {} : { global: { fetch: createMockSupabaseFetch() } }),
+      cookies: {
       getAll() {
         return request.cookies.getAll();
       },

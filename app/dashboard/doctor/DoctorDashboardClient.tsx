@@ -21,12 +21,14 @@ import { Label } from '@/components/ui/label'
 import { RatingStars } from '@/components/common/RatingStars'
 import { HospitalAffiliationsSection } from './HospitalAffiliationsSection'
 import { DoctorProfileEditor } from './DoctorProfileEditor'
+import { DoctorReportsSection } from './DoctorReportsSection'
+import { ELIGIBLE_REPORT_APPOINTMENT_STATUSES } from '@/lib/medical-reports'
 import {
   Calendar, Clock, Stethoscope, Star, Building2,
   CheckCircle, Clock as ClockIcon,
-  Plus, Edit, Trash2
+  Plus, Edit, Trash2, FileText, FilePlus2
 } from 'lucide-react'
-import { Doctor, Appointment, Availability, Hospital } from '@/lib/types'
+import { Doctor, Appointment, Availability, Hospital, MedicalReport } from '@/lib/types'
 import type { HospitalAffiliation } from '@/lib/hospitals'
 
 interface DoctorDashboardClientProps {
@@ -38,6 +40,8 @@ interface DoctorDashboardClientProps {
   specialties: { id: string; name: string }[]
   profile: { full_name?: string | null; phone?: string | null; email?: string | null }
   userId: string
+  medicalReports?: MedicalReport[]
+  reportsUnavailable?: boolean
 }
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
@@ -50,12 +54,19 @@ export function DoctorDashboardClient({
   affiliations,
   specialties,
   profile,
-  userId
+  userId,
+  medicalReports = [],
+  reportsUnavailable = false
 }: DoctorDashboardClientProps) {
   const router = useRouter()
   const supabase = React.useMemo(() => createClient(), [])
   const [activeTab, setActiveTab] = React.useState('overview')
   const [profileEditRequest, setProfileEditRequest] = React.useState(0)
+  const [reportDraftRequest, setReportDraftRequest] = React.useState<{
+    token: number
+    patientId?: string
+    appointmentId?: string
+  } | null>(null)
   const [showAvailabilityModal, setShowAvailabilityModal] = React.useState(false)
   const [editingAvailability, setEditingAvailability] = React.useState<Availability | null>(null)
   const [updatingId, setUpdatingId] = React.useState<string | null>(null)
@@ -66,9 +77,10 @@ export function DoctorDashboardClient({
   const [availEndTime, setAvailEndTime] = React.useState('13:00')
   const [availHospitalId, setAvailHospitalId] = React.useState('')
 
-  // Local state for appointments and availability
+  // Local state for appointments, availability, and reports
   const [localAppointments, setLocalAppointments] = React.useState(appointments)
   const [localAvailability, setLocalAvailability] = React.useState(availability)
+  const [localReports, setLocalReports] = React.useState<MedicalReport[]>(medicalReports)
 
   // Availability can only be scheduled at facilities the doctor is affiliated with.
   const affiliatedHospitals = React.useMemo(
@@ -80,6 +92,19 @@ export function DoctorDashboardClient({
     setLocalAppointments(appointments)
     setLocalAvailability(availability)
   }, [appointments, availability])
+
+  React.useEffect(() => {
+    setLocalReports(medicalReports)
+  }, [medicalReports])
+
+  const openNewReport = (prefill?: { patientId?: string; appointmentId?: string }) => {
+    setActiveTab('reports')
+    setReportDraftRequest((prev) => ({
+      token: (prev?.token ?? 0) + 1,
+      patientId: prefill?.patientId,
+      appointmentId: prefill?.appointmentId,
+    }))
+  }
 
   React.useEffect(() => {
     if (editingAvailability) {
@@ -187,7 +212,7 @@ export function DoctorDashboardClient({
   return (
     <div className="min-h-screen bg-secondary-50">
       {/* Welcome Banner */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-primary-600 via-primary-700 to-teal-600">
+      <div className="relative overflow-hidden bg-gradient-to-br from-primary-600 via-primary-700 to-teal-600 print:hidden">
         <div className="absolute inset-0">
           <div className="absolute top-10 right-10 w-48 h-48 rounded-full bg-white/10 blur-3xl" />
           <div className="absolute bottom-10 left-10 w-64 h-64 rounded-full bg-teal-500/20 blur-3xl" />
@@ -214,7 +239,7 @@ export function DoctorDashboardClient({
       </div>
 
       <div className="container py-6">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8 -mt-12 relative z-10">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-8 -mt-12 relative z-10 print:hidden">
           <Card className="border-0 shadow-card overflow-hidden">
             <div className="h-1 bg-gradient-to-r from-primary-500 to-teal-500" />
             <CardContent className="p-6">
@@ -277,13 +302,37 @@ export function DoctorDashboardClient({
               </div>
             </CardContent>
           </Card>
+          <button
+            type="button"
+            onClick={() => setActiveTab('reports')}
+            className="col-span-2 md:col-span-1 rounded-xl text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+          >
+            <Card className="h-full border-0 shadow-card overflow-hidden transition-shadow hover:shadow-md">
+              <div className="h-1 bg-gradient-to-r from-sky-500 to-blue-600" />
+              <CardContent className="p-6">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center shadow-lg">
+                    <FileText className="h-6 w-6 text-white" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold text-secondary-900">{localReports.length}</p>
+                    <p className="text-sm text-secondary-500">Reports Sent</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </button>
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 h-auto gap-1 bg-white rounded-xl shadow-sm p-1.5">
+          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 h-auto gap-1 bg-white rounded-xl shadow-sm p-1.5 print:hidden">
             {[
               { value: 'overview', label: 'Overview' },
               { value: 'appointments', label: 'Appointments' },
+              {
+                value: 'reports',
+                label: localReports.length > 0 ? `Reports (${localReports.length})` : 'Reports',
+              },
               { value: 'hospitals', label: 'Hospitals' },
               { value: 'availability', label: 'Availability' },
               { value: 'profile', label: 'Profile' },
@@ -308,6 +357,14 @@ export function DoctorDashboardClient({
                   <Button className="w-full justify-start gap-2" onClick={() => { setEditingAvailability(null); setShowAvailabilityModal(true) }}>
                     <Plus className="h-4 w-4" />
                     Add Availability Slot
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start gap-2"
+                    onClick={() => openNewReport()}
+                  >
+                    <FilePlus2 className="h-4 w-4" />
+                    Give Patient Report
                   </Button>
                   <Button
                     variant="outline"
@@ -363,7 +420,15 @@ export function DoctorDashboardClient({
                   </CardContent>
                 </Card>
               ) : (
-                localAppointments.map((appointment) => (
+                localAppointments.map((appointment) => {
+                  const appointmentReportCount = localReports.filter(
+                    (report) => report.appointment_id === appointment.id
+                  ).length
+                  const canGiveReport = (
+                    ELIGIBLE_REPORT_APPOINTMENT_STATUSES as readonly string[]
+                  ).includes(appointment.status)
+
+                  return (
                   <Card key={appointment.id}>
                     <CardContent className="p-5">
                       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -378,7 +443,7 @@ export function DoctorDashboardClient({
                             <p className="text-sm text-secondary-500">{appointment.patient?.phone}</p>
                           </div>
                         </div>
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                        <div className="flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center gap-3 sm:justify-end">
                           <div className="flex items-center gap-2 text-sm text-secondary-600">
                             <Calendar className="h-4 w-4" />
                             {formatDate(appointment.appointment_date)}
@@ -392,6 +457,12 @@ export function DoctorDashboardClient({
                             {appointment.hospital?.name}
                           </div>
                           {getStatusBadge(appointment.status)}
+                          {appointmentReportCount > 0 && (
+                            <Badge variant="info">
+                              {appointmentReportCount}{' '}
+                              {appointmentReportCount === 1 ? 'report' : 'reports'}
+                            </Badge>
+                          )}
                           {appointment.status === 'pending' && (
                             <div className="flex gap-2">
                               <Button size="sm" variant="success" onClick={() => handleAppointmentAction(appointment.id, 'confirmed')} disabled={updatingId === appointment.id}>
@@ -407,6 +478,21 @@ export function DoctorDashboardClient({
                               Complete
                             </Button>
                           )}
+                          {canGiveReport && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() =>
+                                openNewReport({
+                                  patientId: appointment.patient_id,
+                                  appointmentId: appointment.id,
+                                })
+                              }
+                            >
+                              <FilePlus2 className="mr-1.5 h-3.5 w-3.5" />
+                              {appointmentReportCount > 0 ? 'Add Report' : 'Give Report'}
+                            </Button>
+                          )}
                         </div>
                       </div>
                       {appointment.patient_message && (
@@ -416,9 +502,22 @@ export function DoctorDashboardClient({
                       )}
                     </CardContent>
                   </Card>
-                ))
+                  )
+                })
               )}
             </div>
+          </TabsContent>
+
+          <TabsContent value="reports" className="mt-6">
+            <DoctorReportsSection
+              reports={localReports}
+              appointments={localAppointments}
+              doctorName={doctor.full_name}
+              doctorSpecialty={getSpecializationName(doctor)}
+              reportsUnavailable={reportsUnavailable}
+              draftRequest={reportDraftRequest}
+              onReportsChange={setLocalReports}
+            />
           </TabsContent>
 
           <TabsContent value="hospitals" className="mt-6">

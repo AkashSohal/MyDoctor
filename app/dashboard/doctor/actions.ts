@@ -11,6 +11,24 @@ import {
   requireString,
   type ActionResult,
 } from '@/lib/admin/validation'
+import {
+  ATTACHMENT_PATH_RE,
+  ELIGIBLE_REPORT_APPOINTMENT_STATUSES,
+  MAX_REPORT_ATTACHMENT_BYTES,
+  MEDICAL_REPORT_BUCKET,
+  MIME_TO_EXT,
+  describeMedicalReportError,
+  isAllowedAttachmentMime,
+  isReportType,
+  isValidAttachmentPathForDoctor,
+  isValidAttachmentPathForPair,
+  isValidIsoDate,
+  mapMedicalReportRow,
+  sanitizeDisplayFilename,
+  type AllowedAttachmentMime,
+} from '@/lib/medical-reports'
+import { MEDICAL_REPORT_SELECT_DOCTOR } from '@/lib/medical-reports/server'
+import type { MedicalReport } from '@/lib/types'
 
 type ServerSupabase = ReturnType<typeof createClient>
 
@@ -309,4 +327,411 @@ export async function revalidateDoctorSurfacesAction(): Promise<ActionResult> {
   if (!ctx.ok) return fail(ctx.error)
   revalidateDoctorSurfaces(ctx.doctorId)
   return ok()
+}
+
+// ---------------------------------------------------------------------------
+// Medical reports
+// ---------------------------------------------------------------------------
+
+type ParsedAttachment = {
+  attachment_path: string
+  attachment_name: string
+  attachment_mime: AllowedAttachmentMime
+  attachment_size: number
+}
+
+function optionalReportText(value: unknown, field: string, maxLength: number): string {
+  if (value === null || value === undefined || value === '') return ''
+  if (typeof value !== 'string') throw new Error(`${field} must be text`)
+  const trimmed = value.trim()
+  if (trimmed.length > maxLength) {
+    throw new Error(`${field} is too long (max ${maxLength} characters)`)
+  }
+  return trimmed
+}
+
+function parseReportFields(input: Record<string, unknown>) {
+  const title = requireString(input.title, 'Report title', 200)
+  const reportType = input.report_type ?? 'consultation'
+  if (!isReportType(reportType)) {
+    throw new Error('Select a valid report type')
+  }
+
+  const reportDate = requireString(input.report_date, 'Report date', 20)
+  if (!isValidIsoDate(reportDate)) {
+    throw new Error('Enter a valid report date')
+  }
+
+  const diagnosis = optionalReportText(input.diagnosis, 'Diagnosis', 300)
+  const summary = requireString(input.summary, 'Clinical summary', 4000)
+  const findings = optionalReportText(input.findings, 'Findings & observations', 4000)
+  const prescription = optionalReportText(input.prescription, 'Prescription', 4000)
+  const recommendations = optionalReportText(input.recommendations, 'Recommendations', 4000)
+
+  const followUpDate = optionalString(input.follow_up_date, 20)
+  if (followUpDate && !isValidIsoDate(followUpDate)) {
+    throw new Error('Enter a valid follow-up date')
+  }
+
+  return {
+    title,
+    report_type: reportType,
+    report_date: reportDate,
+    diagnosis,
+    summary,
+    findings,
+    prescription,
+    recommendations,
+    follow_up_date: followUpDate,
+  }
+}
+
+function parseOptionalAttachmentInput(
+  input: Record<string, unknown>,
+  doctorUserId: string,
+  patientId: string
+): ParsedAttachment | null {
+  const rawPath = input.attachment_path
+  const rawName = input.attachment_name
+  const rawMime = input.attachment_mime
+  const rawSize = input.attachment_size
+
+  const hasAny = [rawPath, rawName, rawMime, rawSize].some(
+    (value) => value !== null && value !== undefined && value !== ''
+  )
+  if (!hasAny) return null
+
+  if (typeof rawPath !== 'string' || !rawPath.trim()) {
+    throw new Error('Attachment path is missing')
+  }
+  const path = rawPath.trim()
+  if (!isValidAttachmentPathForPair(path, doctorUserId, patientId)) {
+    throw new Error('Invalid attachment reference for this patient')
+  }
+
+  if (!isAllowedAttachmentMime(rawMime)) {
+    throw new Error('Only PDF, PNG, JPG, or WebP attachments are allowed')
+  }
+
+  const match = ATTACHMENT_PATH_RE.exec(path)
+  const expectedExt = MIME_TO_EXT[rawMime]
+  if (!match || match[4] !== expectedExt) {
+    throw new Error('Attachment file type does not match the uploaded file')
+  }
+
+  const size = typeof rawSize === 'number' ? rawSize : Number(rawSize)
+  if (!Number.isInteger(size) || size <= 0 || size > MAX_REPORT_ATTACHMENT_BYTES) {
+    throw new Error('Attachment size must be between 1 byte and 10 MB')
+  }
+
+  if (typeof rawName !== 'string' || !rawName.trim()) {
+    throw new Error('Attachment file name is missing')
+  }
+  const name = sanitizeDisplayFilename(rawName, `report.${expectedExt}`)
+
+  return {
+    attachment_path: path,
+    attachment_name: name,
+    attachment_mime: rawMime,
+    attachment_size: size,
+  }
+}
+
+async function isAttachmentPathInUse(
+  supabase: ServerSupabase,
+  path: string,
+  options?: { excludeReportId?: string; failClosed?: boolean }
+): Promise<boolean> {
+  let query = supabase
+    .from('medical_reports')
+    .select('id')
+    .eq('attachment_path', path)
+    .limit(1)
+  if (options?.excludeReportId) {
+    query = query.neq('id', options.excludeReportId)
+  }
+  const { data, error } = await query.maybeSingle()
+  if (error) {
+    if (options?.failClosed) return true
+    throw new Error(describeMedicalReportError(error, 'Could not verify uploaded attachment.'))
+  }
+  return Boolean(data)
+}
+
+async function removeStorageObjectIfUnused(
+  supabase: ServerSupabase,
+  doctorUserId: string,
+  path: string | null | undefined
+): Promise<void> {
+  if (!path || !isValidAttachmentPathForDoctor(path, doctorUserId)) return
+  const stillReferenced = await isAttachmentPathInUse(supabase, path, { failClosed: true })
+  if (stillReferenced) return
+
+  const { error } = await supabase.storage.from(MEDICAL_REPORT_BUCKET).remove([path])
+  if (error) {
+    console.error('[medical-reports] attachment cleanup failed:', error.message)
+  }
+}
+
+async function verifyDoctorPatientAppointment(
+  supabase: ServerSupabase,
+  doctorId: string,
+  patientId: string,
+  appointmentId: string | null
+): Promise<void> {
+  if (appointmentId) {
+    const { data, error } = await supabase
+      .from('appointments')
+      .select('id')
+      .eq('id', appointmentId)
+      .eq('doctor_id', doctorId)
+      .eq('patient_id', patientId)
+      .in('status', [...ELIGIBLE_REPORT_APPOINTMENT_STATUSES])
+      .maybeSingle()
+
+    if (error) {
+      throw new Error(describeMedicalReportError(error, 'Could not verify the selected appointment.'))
+    }
+    if (!data) {
+      throw new Error('The selected appointment is not an eligible visit for this patient.')
+    }
+    return
+  }
+
+  const { data, error } = await supabase
+    .from('appointments')
+    .select('id')
+    .eq('doctor_id', doctorId)
+    .eq('patient_id', patientId)
+    .in('status', [...ELIGIBLE_REPORT_APPOINTMENT_STATUSES])
+    .limit(1)
+    .maybeSingle()
+
+  if (error) {
+    throw new Error(describeMedicalReportError(error, 'Could not verify patient appointment.'))
+  }
+  if (!data) {
+    throw new Error(
+      'You can only give reports to patients who have an active or completed appointment with you.'
+    )
+  }
+}
+
+export async function createMedicalReportAction(
+  input: Record<string, unknown>
+): Promise<ActionResult<MedicalReport>> {
+  const ctx = await getDoctorContext()
+  if (!ctx.ok) return fail(ctx.error)
+
+  let newlyUploadedPath: string | null = null
+  try {
+    const rawPatientId = optionalUuid(input?.patient_id, 'Patient')
+    if (!rawPatientId) return fail('Select a patient for this report')
+    const patientId = rawPatientId.toLowerCase()
+
+    const attachment = parseOptionalAttachmentInput(input, ctx.userId, patientId)
+    if (attachment) {
+      if (await isAttachmentPathInUse(ctx.supabase, attachment.attachment_path)) {
+        return fail('This attachment is already linked to another report.')
+      }
+      newlyUploadedPath = attachment.attachment_path
+    }
+
+    const appointmentId = optionalUuid(input?.appointment_id, 'Appointment')?.toLowerCase() ?? null
+    const fields = parseReportFields(input)
+
+    await verifyDoctorPatientAppointment(ctx.supabase, ctx.doctorId, patientId, appointmentId)
+
+    const { data: created, error } = await ctx.supabase
+      .from('medical_reports')
+      .insert({
+        doctor_id: ctx.doctorId,
+        patient_id: patientId,
+        appointment_id: appointmentId,
+        ...fields,
+        attachment_path: attachment?.attachment_path ?? null,
+        attachment_name: attachment?.attachment_name ?? null,
+        attachment_mime: attachment?.attachment_mime ?? null,
+        attachment_size: attachment?.attachment_size ?? null,
+      })
+      .select(MEDICAL_REPORT_SELECT_DOCTOR)
+      .single()
+
+    if (error || !created) {
+      if (newlyUploadedPath) {
+        await removeStorageObjectIfUnused(ctx.supabase, ctx.userId, newlyUploadedPath)
+      }
+      console.error('[medical-reports] create failed:', error?.message ?? 'no row returned')
+      return fail(describeMedicalReportError(error, 'Could not save medical report. Please try again.'))
+    }
+
+    revalidatePath('/dashboard/doctor')
+    revalidatePath('/dashboard/patient')
+    return ok(mapMedicalReportRow(created as unknown as Record<string, unknown>))
+  } catch (err) {
+    if (newlyUploadedPath) {
+      await removeStorageObjectIfUnused(ctx.supabase, ctx.userId, newlyUploadedPath)
+    }
+    const message = err instanceof Error ? err.message : 'Something went wrong'
+    return fail(message)
+  }
+}
+
+export async function updateMedicalReportAction(
+  input: Record<string, unknown>
+): Promise<ActionResult<MedicalReport>> {
+  const ctx = await getDoctorContext()
+  if (!ctx.ok) return fail(ctx.error)
+
+  let newlyUploadedPath: string | null = null
+  try {
+    const reportId = optionalUuid(input?.id, 'Report')?.toLowerCase()
+    if (!reportId) return fail('Report not found')
+
+    const { data: existing, error: fetchError } = await ctx.supabase
+      .from('medical_reports')
+      .select('id, doctor_id, patient_id, attachment_path')
+      .eq('id', reportId)
+      .eq('doctor_id', ctx.doctorId)
+      .maybeSingle()
+
+    if (fetchError) {
+      console.error('[medical-reports] lookup failed:', fetchError.message)
+      return fail(describeMedicalReportError(fetchError, 'Could not load medical report.'))
+    }
+    if (!existing) {
+      return fail('Report not found or you do not have permission to edit it.')
+    }
+
+    const patientId = String(existing.patient_id).toLowerCase()
+
+    const attachmentAction =
+      typeof input.attachment_action === 'string' ? input.attachment_action : 'keep'
+    if (
+      attachmentAction !== 'keep' &&
+      attachmentAction !== 'remove' &&
+      attachmentAction !== 'replace'
+    ) {
+      return fail('Invalid attachment option.')
+    }
+
+    let replacement: ParsedAttachment | null = null
+    if (attachmentAction === 'replace') {
+      replacement = parseOptionalAttachmentInput(input, ctx.userId, patientId)
+      if (!replacement) {
+        return fail('Please upload a replacement attachment.')
+      }
+      if (
+        await isAttachmentPathInUse(ctx.supabase, replacement.attachment_path, {
+          excludeReportId: reportId,
+        })
+      ) {
+        return fail('This attachment is already linked to another report.')
+      }
+      if (replacement.attachment_path !== existing.attachment_path) {
+        newlyUploadedPath = replacement.attachment_path
+      }
+    }
+
+    const appointmentId = optionalUuid(input?.appointment_id, 'Appointment')?.toLowerCase() ?? null
+    const fields = parseReportFields(input)
+
+    if (appointmentId) {
+      await verifyDoctorPatientAppointment(ctx.supabase, ctx.doctorId, patientId, appointmentId)
+    }
+
+    // doctor_id and patient_id are intentionally omitted (and locked by DB trigger).
+    const payload: Record<string, unknown> = {
+      appointment_id: appointmentId,
+      ...fields,
+    }
+
+    if (attachmentAction === 'replace' && replacement) {
+      payload.attachment_path = replacement.attachment_path
+      payload.attachment_name = replacement.attachment_name
+      payload.attachment_mime = replacement.attachment_mime
+      payload.attachment_size = replacement.attachment_size
+    } else if (attachmentAction === 'remove') {
+      payload.attachment_path = null
+      payload.attachment_name = null
+      payload.attachment_mime = null
+      payload.attachment_size = null
+    }
+
+    const { data: updated, error: updateError } = await ctx.supabase
+      .from('medical_reports')
+      .update(payload)
+      .eq('id', reportId)
+      .eq('doctor_id', ctx.doctorId)
+      .select(MEDICAL_REPORT_SELECT_DOCTOR)
+      .maybeSingle()
+
+    if (updateError || !updated) {
+      if (newlyUploadedPath) {
+        await removeStorageObjectIfUnused(ctx.supabase, ctx.userId, newlyUploadedPath)
+      }
+      console.error('[medical-reports] update failed:', updateError?.message ?? 'no row returned')
+      return fail(
+        describeMedicalReportError(updateError, 'Could not update medical report. Please try again.')
+      )
+    }
+
+    const oldPath = typeof existing.attachment_path === 'string' ? existing.attachment_path : null
+    const replacedOld =
+      oldPath &&
+      (attachmentAction === 'remove' ||
+        (attachmentAction === 'replace' && replacement && replacement.attachment_path !== oldPath))
+    if (replacedOld) {
+      await removeStorageObjectIfUnused(ctx.supabase, ctx.userId, oldPath)
+    }
+
+    revalidatePath('/dashboard/doctor')
+    revalidatePath('/dashboard/patient')
+    return ok(mapMedicalReportRow(updated as unknown as Record<string, unknown>))
+  } catch (err) {
+    if (newlyUploadedPath) {
+      await removeStorageObjectIfUnused(ctx.supabase, ctx.userId, newlyUploadedPath)
+    }
+    const message = err instanceof Error ? err.message : 'Something went wrong'
+    return fail(message)
+  }
+}
+
+export async function deleteMedicalReportAction(input: {
+  id?: unknown
+}): Promise<ActionResult> {
+  const ctx = await getDoctorContext()
+  if (!ctx.ok) return fail(ctx.error)
+
+  try {
+    const reportId = optionalUuid(input?.id, 'Report')?.toLowerCase()
+    if (!reportId) return fail('Report not found')
+
+    const { data: deleted, error } = await ctx.supabase
+      .from('medical_reports')
+      .delete()
+      .eq('id', reportId)
+      .eq('doctor_id', ctx.doctorId)
+      .select('id, attachment_path')
+      .maybeSingle()
+
+    if (error) {
+      console.error('[medical-reports] delete failed:', error.message)
+      return fail(describeMedicalReportError(error, 'Could not delete medical report.'))
+    }
+    if (!deleted) {
+      return fail('Report not found or you do not have permission to delete it.')
+    }
+
+    if (typeof deleted.attachment_path === 'string' && deleted.attachment_path) {
+      await removeStorageObjectIfUnused(ctx.supabase, ctx.userId, deleted.attachment_path)
+    }
+
+    revalidatePath('/dashboard/doctor')
+    revalidatePath('/dashboard/patient')
+    return ok()
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Something went wrong'
+    return fail(message)
+  }
 }

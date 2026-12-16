@@ -126,6 +126,57 @@ export interface Report {
   created_at: string
 }
 
+export type MedicalReportType =
+  | 'consultation'
+  | 'lab'
+  | 'prescription'
+  | 'imaging'
+  | 'discharge'
+  | 'follow_up'
+  | 'other'
+
+export interface MedicalReport {
+  id: string
+  doctor_id: string
+  patient_id: string
+  appointment_id?: string | null
+  title: string
+  report_type: MedicalReportType
+  report_date: string // YYYY-MM-DD
+  diagnosis: string
+  summary: string
+  findings: string
+  prescription: string
+  recommendations: string
+  follow_up_date?: string | null // YYYY-MM-DD
+  has_attachment: boolean
+  attachment_name?: string | null
+  attachment_mime?: string | null
+  attachment_size?: number | null
+  created_at: string
+  updated_at: string
+  doctor?: {
+    id?: string
+    full_name?: string | null
+    photo_url?: string | null
+    medical_registration_number?: string | null
+    specialization?: { name?: string | null } | null
+  } | null
+  patient?: {
+    full_name?: string | null
+    phone?: string | null
+    email?: string | null
+    avatar_url?: string | null
+  } | null
+  appointment?: {
+    id: string
+    appointment_date: string
+    appointment_time: string
+    status?: string | null
+    hospital?: { name?: string | null; address?: string | null } | null
+  } | null
+}
+
 export interface SavedDoctor {
   id: string
   patient_id: string

@@ -1,5 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
+import {
+  PLACEHOLDER_SUPABASE_KEY,
+  PLACEHOLDER_SUPABASE_URL,
+  createMockSupabaseFetch,
+} from "./utils/supabase/mock";
 
 let warnedMissingConfig = false;
 
@@ -12,18 +17,20 @@ export async function middleware(request: NextRequest) {
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const isConfigured = Boolean(supabaseUrl && supabaseKey);
 
-  if ((!supabaseUrl || !supabaseKey) && !warnedMissingConfig) {
+  if (!isConfigured && !warnedMissingConfig) {
     warnedMissingConfig = true;
     console.warn(
-      "[MyDoctor] Supabase environment variables are missing; middleware treats every request as signed out."
+      "[MyDoctor] Supabase environment variables are missing; middleware uses offline mock fallback and treats requests as signed out."
     );
   }
 
   const supabase = createServerClient(
-    supabaseUrl || "https://invalid.supabase.co",
-    supabaseKey || "missing-publishable-key",
+    supabaseUrl || PLACEHOLDER_SUPABASE_URL,
+    supabaseKey || PLACEHOLDER_SUPABASE_KEY,
     {
+      ...(isConfigured ? {} : { global: { fetch: createMockSupabaseFetch() } }),
       cookies: {
         getAll() {
           return request.cookies.getAll();

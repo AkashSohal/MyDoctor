@@ -1,4 +1,9 @@
 import { createClient as createSupabaseClient, SupabaseClient } from '@supabase/supabase-js'
+import {
+  PLACEHOLDER_SUPABASE_KEY,
+  PLACEHOLDER_SUPABASE_URL,
+  createMockSupabaseFetch,
+} from './mock'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
@@ -17,18 +22,18 @@ export function createPublicClient(): SupabaseClient {
       if (!warnedMissingConfig) {
         warnedMissingConfig = true
         console.warn(
-          '[MyDoctor] Supabase environment variables are missing (NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY). Public data fetches will fail until they are set.'
+          '[MyDoctor] Supabase environment variables are missing (NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY). Using offline mock fallback until they are set.'
         )
       }
-      // Placeholder values keep server pages rendering with empty data instead
-      // of crashing on import; callers already treat query failures as empty.
-      return createSupabaseClient('https://invalid.supabase.co', 'missing-publishable-key', {
+      client = createSupabaseClient(PLACEHOLDER_SUPABASE_URL, PLACEHOLDER_SUPABASE_KEY, {
+        global: { fetch: createMockSupabaseFetch() },
         auth: {
           persistSession: false,
           autoRefreshToken: false,
           detectSessionInUrl: false,
         },
       })
+      return client
     }
 
     client = createSupabaseClient(supabaseUrl, supabaseKey, {

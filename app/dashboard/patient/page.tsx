@@ -3,10 +3,12 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
 import { cookies } from 'next/headers'
 import { PatientDashboardClient } from './PatientDashboardClient'
+import { isMissingMedicalReportsTableError, mapMedicalReportRow } from '@/lib/medical-reports'
+import { MEDICAL_REPORT_SELECT_PATIENT } from '@/lib/medical-reports/server'
 
 export const metadata: Metadata = {
   title: 'Patient Dashboard | MyDoctor',
-  description: 'Manage your appointments, reviews, and saved doctors.',
+  description: 'Manage your appointments, medical reports, reviews, and saved doctors.',
 }
 
 export const dynamic = 'force-dynamic'
@@ -23,7 +25,7 @@ export default async function PatientDashboardPage() {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('role')
+    .select('role, full_name, avatar_url')
     .eq('id', user.id)
     .single()
 
@@ -36,7 +38,8 @@ export default async function PatientDashboardPage() {
     { data: upcomingAppointments },
     { data: pastAppointments },
     { data: savedDoctors },
-    { data: reviews }
+    { data: reviews },
+    reportsRes,
   ] = await Promise.all([
     supabase
       .from('appointments')
@@ -82,11 +85,30 @@ export default async function PatientDashboardPage() {
       .eq('patient_id', user.id)
       .order('created_at', { ascending: false })
       .limit(5),
+    supabase
+      .from('medical_reports')
+      .select(MEDICAL_REPORT_SELECT_PATIENT)
+      .eq('patient_id', user.id)
+      .order('report_date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .limit(100),
   ])
+
+  const reportsUnavailable = isMissingMedicalReportsTableError(reportsRes.error)
+  const medicalReports = reportsRes.error
+    ? []
+    : (reportsRes.data || []).map((row) =>
+        mapMedicalReportRow(row as unknown as Record<string, unknown>)
+      )
 
   return (
     <PatientDashboardClient
-      user={user}
+      user={{
+        id: user.id,
+        email: user.email,
+        full_name: profile?.full_name ?? undefined,
+        avatar_url: profile?.avatar_url ?? undefined,
+      }}
       upcomingAppointments={upcomingAppointments || []}
       pastAppointments={pastAppointments || []}
       savedDoctors={(savedDoctors || []).map((s: any) => {
@@ -98,6 +120,8 @@ export default async function PatientDashboardPage() {
         }
       }).filter(Boolean)}
       reviews={reviews || []}
+      medicalReports={medicalReports}
+      reportsUnavailable={reportsUnavailable}
     />
   )
 }

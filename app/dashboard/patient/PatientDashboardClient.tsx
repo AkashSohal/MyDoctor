@@ -12,11 +12,13 @@ import { Badge } from '@/components/ui/badge'
 import { Avatar } from '@/components/ui/avatar'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { RatingStars } from '@/components/common/RatingStars'
+import { MedicalReportDetailModal } from '@/components/reports/MedicalReportDetailModal'
+import { PatientReportsSection } from './PatientReportsSection'
 import {
   Calendar, Clock, Heart, Star, Building2, MapPin,
-  X, CheckCircle, Clock as ClockIcon, Plus, Settings
+  X, CheckCircle, Clock as ClockIcon, Plus, Settings, FileText
 } from 'lucide-react'
-import { Appointment, Doctor, Review } from '@/lib/types'
+import { Appointment, Doctor, MedicalReport, Review } from '@/lib/types'
 
 interface PatientDashboardClientProps {
   user: { id: string; email?: string; full_name?: string; avatar_url?: string }
@@ -24,6 +26,8 @@ interface PatientDashboardClientProps {
   pastAppointments: (Appointment & { doctor?: Doctor; hospital?: { name: string; address: string } })[]
   savedDoctors: Doctor[]
   reviews: (Review & { doctor?: Doctor })[]
+  medicalReports?: MedicalReport[]
+  reportsUnavailable?: boolean
 }
 
 export function PatientDashboardClient({ 
@@ -31,10 +35,15 @@ export function PatientDashboardClient({
   upcomingAppointments, 
   pastAppointments, 
   savedDoctors, 
-  reviews 
+  reviews,
+  medicalReports = [],
+  reportsUnavailable = false
 }: PatientDashboardClientProps) {
   const router = useRouter()
   const supabase = createClient()
+  const [activeTab, setActiveTab] = React.useState('upcoming')
+  const [viewingReport, setViewingReport] = React.useState<MedicalReport | null>(null)
+  const [reportAppointmentFilter, setReportAppointmentFilter] = React.useState<string | null>(null)
   const [updatingId, setUpdatingId] = React.useState<string | null>(null)
   const [localUpcoming, setLocalUpcoming] = React.useState(upcomingAppointments)
   const [localSaved, setLocalSaved] = React.useState(savedDoctors)
@@ -78,10 +87,49 @@ export function PatientDashboardClient({
     setUpdatingId(null)
   }
 
+  const handleTabChange = (nextTab: string) => {
+    setActiveTab(nextTab)
+    if (nextTab !== 'reports') {
+      setReportAppointmentFilter(null)
+    }
+  }
+
+  const renderAppointmentReportAction = (appointmentId: string) => {
+    const linked = medicalReports.filter((report) => report.appointment_id === appointmentId)
+    if (linked.length === 0) return null
+    if (linked.length === 1) {
+      return (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => setViewingReport(linked[0])}
+        >
+          <FileText className="mr-1.5 h-3.5 w-3.5" />
+          View Report
+        </Button>
+      )
+    }
+    return (
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() => {
+          setReportAppointmentFilter(appointmentId)
+          setActiveTab('reports')
+        }}
+      >
+        <FileText className="mr-1.5 h-3.5 w-3.5" />
+        View Reports ({linked.length})
+      </Button>
+    )
+  }
+
   return (
     <div className="min-h-screen bg-secondary-50">
       {/* Welcome Banner */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-primary-600 via-primary-700 to-teal-600">
+      <div className="relative overflow-hidden bg-gradient-to-br from-primary-600 via-primary-700 to-teal-600 print:hidden">
         <div className="absolute inset-0">
           <div className="absolute top-10 right-10 w-48 h-48 rounded-full bg-white/10 blur-3xl" />
           <div className="absolute bottom-10 left-10 w-64 h-64 rounded-full bg-teal-500/20 blur-3xl" />
@@ -114,7 +162,7 @@ export function PatientDashboardClient({
 
       {/* Stats Cards */}
       <div className="container py-6">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8 -mt-12 relative z-10">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-8 -mt-12 relative z-10 print:hidden">
           <Card className="border-0 shadow-card overflow-hidden">
             <div className="h-1 bg-gradient-to-r from-primary-500 to-teal-500" />
             <CardContent className="p-6">
@@ -178,13 +226,39 @@ export function PatientDashboardClient({
               </div>
             </CardContent>
           </Card>
+          <button
+            type="button"
+            onClick={() => {
+              setReportAppointmentFilter(null)
+              setActiveTab('reports')
+            }}
+            className="col-span-2 md:col-span-1 rounded-xl text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+          >
+            <Card className="h-full border-0 shadow-card overflow-hidden transition-shadow hover:shadow-md">
+              <div className="h-1 bg-gradient-to-r from-sky-500 to-blue-600" />
+              <CardContent className="p-6">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center shadow-lg">
+                    <FileText className="h-6 w-6 text-white" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold text-secondary-900">{medicalReports.length}</p>
+                    <p className="text-sm text-secondary-500">Reports</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </button>
         </div>
 
         {/* Tabs */}
-        <Tabs defaultValue="upcoming" className="w-full">
-          <TabsList className="grid w-full grid-cols-2 h-auto gap-1 sm:h-10 sm:grid-cols-4">
+        <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
+          <TabsList className="grid w-full grid-cols-2 h-auto gap-1 sm:h-10 sm:grid-cols-5 print:hidden">
             <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
             <TabsTrigger value="past">Past</TabsTrigger>
+            <TabsTrigger value="reports">
+              {medicalReports.length > 0 ? `Reports (${medicalReports.length})` : 'Reports'}
+            </TabsTrigger>
             <TabsTrigger value="saved">Saved Doctors</TabsTrigger>
             <TabsTrigger value="reviews">My Reviews</TabsTrigger>
           </TabsList>
@@ -222,7 +296,7 @@ export function PatientDashboardClient({
                             </p>
                           </div>
                         </div>
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                        <div className="flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center gap-3 sm:justify-end">
                           <div className="flex items-center gap-2 text-sm text-secondary-600">
                             <Calendar className="h-4 w-4" />
                             <span>{formatDate(appointment.appointment_date)}</span>
@@ -236,6 +310,7 @@ export function PatientDashboardClient({
                             <span>{appointment.hospital?.name}</span>
                           </div>
                           {getStatusBadge(appointment.status)}
+                          {renderAppointmentReportAction(appointment.id)}
                           {appointment.status === 'pending' && (
                             <Button variant="outline" size="sm" onClick={() => handleCancelAppointment(appointment.id)} disabled={updatingId === appointment.id}>
                               Cancel
@@ -280,12 +355,13 @@ export function PatientDashboardClient({
                             </p>
                           </div>
                         </div>
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                        <div className="flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center gap-3 sm:justify-end">
                           <div className="flex items-center gap-2 text-sm text-secondary-600">
                             <Calendar className="h-4 w-4" />
                             <span>{formatDate(appointment.appointment_date)}</span>
                           </div>
                           {getStatusBadge(appointment.status)}
+                          {renderAppointmentReportAction(appointment.id)}
                           {canReview(appointment) && (
                             <Link href={`/doctors/${appointment.doctor_id}`}>
                               <Button size="sm">
@@ -301,6 +377,16 @@ export function PatientDashboardClient({
                 ))}
               </div>
             )}
+          </TabsContent>
+
+          <TabsContent value="reports" className="mt-6">
+            <PatientReportsSection
+              reports={medicalReports}
+              patientName={user.full_name}
+              reportsUnavailable={reportsUnavailable}
+              appointmentFilterId={reportAppointmentFilter}
+              onClearAppointmentFilter={() => setReportAppointmentFilter(null)}
+            />
           </TabsContent>
 
           <TabsContent value="saved" className="mt-6">
@@ -412,6 +498,12 @@ export function PatientDashboardClient({
           </TabsContent>
         </Tabs>
       </div>
+
+      <MedicalReportDetailModal
+        report={viewingReport}
+        onClose={() => setViewingReport(null)}
+        fallbackPatientName={user.full_name}
+      />
     </div>
   )
 }

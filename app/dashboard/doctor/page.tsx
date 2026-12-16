@@ -3,11 +3,13 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
 import { cookies } from 'next/headers'
 import { DoctorDashboardClient } from './DoctorDashboardClient'
+import { isMissingMedicalReportsTableError, mapMedicalReportRow } from '@/lib/medical-reports'
+import { MEDICAL_REPORT_SELECT_DOCTOR } from '@/lib/medical-reports/server'
 import type { HospitalAffiliation } from '@/lib/hospitals'
 
 export const metadata: Metadata = {
   title: 'Doctor Dashboard | MyDoctor',
-  description: 'Manage your profile, availability, and appointments.',
+  description: 'Manage your profile, availability, appointments, and patient reports.',
 }
 
 export const dynamic = 'force-dynamic'
@@ -51,7 +53,8 @@ export default async function DoctorDashboardPage() {
     { data: hospitals },
     { data: affiliations },
     { data: accountProfile },
-    { data: specialties }
+    { data: specialties },
+    reportsRes,
   ] = await Promise.all([
     supabase
       .from('appointments')
@@ -63,7 +66,7 @@ export default async function DoctorDashboardPage() {
       .eq('doctor_id', doctor.id)
       .order('appointment_date', { ascending: true })
       .order('appointment_time', { ascending: true })
-      .limit(20),
+      .limit(100),
     supabase
       .from('availability')
       .select(`
@@ -103,7 +106,21 @@ export default async function DoctorDashboardPage() {
       .from('specialties')
       .select('id, name')
       .order('name'),
+    supabase
+      .from('medical_reports')
+      .select(MEDICAL_REPORT_SELECT_DOCTOR)
+      .eq('doctor_id', doctor.id)
+      .order('report_date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .limit(100),
   ])
+
+  const reportsUnavailable = isMissingMedicalReportsTableError(reportsRes.error)
+  const medicalReports = reportsRes.error
+    ? []
+    : (reportsRes.data || []).map((row) =>
+        mapMedicalReportRow(row as unknown as Record<string, unknown>)
+      )
 
   return (
     <DoctorDashboardClient
@@ -121,6 +138,8 @@ export default async function DoctorDashboardPage() {
         accountProfile || { full_name: null, phone: null, email: user.email ?? null }
       }
       userId={user.id}
+      medicalReports={medicalReports}
+      reportsUnavailable={reportsUnavailable}
     />
   )
 }
