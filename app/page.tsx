@@ -11,9 +11,9 @@ export const metadata: Metadata = {
 
 const teamMembers = [
   { name: 'Akashdeep Singh', usn: '3GN24CS009' },
-  { name: 'Simar Singh', usn: '3GN24CS146' },
   { name: 'Amrinder Kaur', usn: '3GN24CS017' },
-  { name: 'Anushu Maria Zoya', usn: '3GN24CS023' },
+  { name: 'Anush Maria Zoya', usn: '3GN24CS023' },
+  { name: 'Simar Singh', usn: '3GN24CS146' },
 ]
 
 export default function HomePage() {
