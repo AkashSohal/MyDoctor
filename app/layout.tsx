@@ -2,8 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Fraunces, Plus_Jakarta_Sans, IBM_Plex_Mono } from 'next/font/google'
 import './globals.css'
 import { Providers } from './providers'
-import { Header } from '@/components/layout/Header'
-import { Footer } from '@/components/layout/Footer'
+import { SiteChrome } from '@/components/layout/SiteChrome'
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -74,9 +73,7 @@ export default function RootLayout({
     >
       <body className="flex min-h-screen flex-col bg-secondary-50 font-sans text-secondary-900 selection:bg-primary-100 selection:text-primary-900">
         <Providers>
-          <Header />
-          <main className="flex-1">{children}</main>
-          <Footer year={currentYear} />
+          <SiteChrome footerYear={currentYear}>{children}</SiteChrome>
         </Providers>
       </body>
     </html>
