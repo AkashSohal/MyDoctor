@@ -144,7 +144,7 @@ export default function HomePage() {
         {/* Get started */}
         <div className="mt-8 flex justify-center sm:mt-10 lg:mt-12">
           <Link
-            href="/auth/login"
+            href="/home"
             className="group inline-flex items-center justify-center gap-2.5 rounded-full bg-[#24583B] px-8 py-3.5 text-sm font-bold text-white shadow-[0_16px_32px_-16px_rgba(36,88,59,0.9)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-[#3E7654] hover:shadow-[0_20px_38px_-16px_rgba(36,88,59,0.75)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3E7654] focus-visible:ring-offset-2 sm:px-10 sm:py-4 sm:text-base"
           >
             Get Started

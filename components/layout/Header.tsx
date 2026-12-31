@@ -28,7 +28,7 @@ import {
 import { useAuth } from '@/lib/hooks/useAuth'
 
 const navigation = [
-  { name: 'Home', href: '/' },
+  { name: 'Home', href: '/home' },
   { name: 'Doctors', href: '/doctors' },
   { name: 'Specialties', href: '/specialties' },
   { name: 'Hospitals', href: '/hospitals' },
