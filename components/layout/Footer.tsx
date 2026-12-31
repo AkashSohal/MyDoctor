@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ShieldCheck, MapPin, Mail } from 'lucide-react'
 
@@ -25,7 +26,14 @@ const footerLinks = {
   ],
 }
 
-export function Footer() {
+export function Footer({ year: serverYear }: { year?: number }) {
+  const [year, setYear] = useState(serverYear ?? new Date().getFullYear())
+
+  useEffect(() => {
+    const currentYear = new Date().getFullYear()
+    setYear((prev) => (prev === currentYear ? prev : currentYear))
+  }, [])
+
   return (
     <footer className="border-t border-secondary-800 bg-secondary-950 text-secondary-300 print:hidden">
       <div className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
@@ -128,7 +136,7 @@ export function Footer() {
         {/* Bottom bar */}
         <div className="mt-12 flex flex-col gap-3 border-t border-secondary-800/90 pt-8 md:flex-row md:items-center md:justify-between">
           <p className="text-xs text-secondary-400">
-            © {new Date().getFullYear()} MyDoctor. All rights reserved.
+            © {year} MyDoctor. All rights reserved.
           </p>
           <p className="max-w-xl text-xs leading-relaxed text-secondary-400 md:text-right">
             MyDoctor is a doctor discovery, appointment, and record-sharing platform and does not

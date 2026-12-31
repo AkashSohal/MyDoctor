@@ -65,6 +65,8 @@ export default function RootLayout({
 }: {
   children: React.ReactNode
 }) {
+  const currentYear = new Date().getFullYear()
+
   return (
     <html
       lang="en"
@@ -74,7 +76,7 @@ export default function RootLayout({
         <Providers>
           <Header />
           <main className="flex-1">{children}</main>
-          <Footer />
+          <Footer year={currentYear} />
         </Providers>
       </body>
     </html>
